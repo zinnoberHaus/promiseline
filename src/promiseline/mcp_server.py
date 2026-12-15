@@ -138,14 +138,17 @@ def draft_promise(
 
 def run(project_dir: str | None, target_path: str | None) -> int:
     try:
-        from mcp.server.fastmcp import FastMCP
+        from mcp.server.mcpserver import MCPServer as Server  # mcp 2.x
     except ImportError:
-        import sys
+        try:
+            from mcp.server.fastmcp import FastMCP as Server  # mcp 1.x
+        except ImportError:
+            import sys
 
-        print('The MCP server needs the `mcp` package: pip install "promiseline[mcp]"', file=sys.stderr)
-        return 2
+            print('The MCP server needs the `mcp` package: pip install "promiseline[mcp]"', file=sys.stderr)
+            return 2
 
-    server = FastMCP("promiseline", instructions=INSTRUCTIONS)
+    server = Server("promiseline", instructions=INSTRUCTIONS)
 
     @server.tool(name="promises_for")
     def _promises_for(table: str) -> str:
