@@ -1,0 +1,62 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "promiseline"
+version = "0.1.0"
+description = "Plain-English data promises that become ordinary dbt tests along every step the data passes through."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.10"
+authors = [{ name = "The Promiseline Authors" }]
+keywords = ["dbt", "data quality", "data tests", "lineage", "data contracts", "mcp", "ai agents"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Information Technology",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Database",
+  "Topic :: Software Development :: Testing",
+]
+dependencies = ["PyYAML>=6.0"]
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.2"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+promiseline = "promiseline.cli:main"
+
+[project.urls]
+Homepage = "https://promiseline.vercel.app"
+Source = "https://github.com/zinnoberHaus/promiseline"
+Issues = "https://github.com/zinnoberHaus/promiseline/issues"
+Demo = "https://promiseline-demo.vercel.app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/promiseline"]
+
+[tool.hatch.build.targets.sdist]
+exclude = [".work", ".venv", "site/dist", ".vercel"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["e2e: runs dbt on the sample project (slow, needs dbt-duckdb and network for the first clone)"]
+addopts = "-m 'not e2e'"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*" = ["E402"]  # the script puts src/ on sys.path before importing
+"tests/*" = ["E402"]

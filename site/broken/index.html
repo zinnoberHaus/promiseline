@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Promiseline</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='7' y='14.5' width='18' height='3' rx='1.5' fill='%231f7a4d'/%3E%3Ccircle cx='6' cy='16' r='5' fill='%231f7a4d'/%3E%3Ccircle cx='26' cy='16' r='5' fill='%231f7a4d'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #fafaf8; --surface: #ffffff; --raised: #ffffff; --ink: #17181c; --ink-2: #44474f; --muted: #6a6e76; --faint: #9a9da4;
+  --rule: #e8e7e3; --rule-2: #d7d6d1; --line: #8b8f97; --line-faint: #cfd1d5;
+  --broken: #c8361f; --broken-soft: #fbeeeb; --unchecked: #9a6200; --unchecked-soft: #fbf4e6;
+  --shadow: 0 1px 2px rgba(20,20,25,.05), 0 8px 24px rgba(20,20,25,.06);
+  --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="auto"] {
+    --bg: #0f1013; --surface: #16171b; --raised: #1c1d22; --ink: #ecedef; --ink-2: #c6c8cd; --muted: #9a9ea6; --faint: #6d7179;
+    --rule: #25272c; --rule-2: #32353b; --line: #8f939b; --line-faint: #464a52;
+    --broken: #ff7a66; --broken-soft: #2b1714; --unchecked: #f0b54a; --unchecked-soft: #2a2113;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1013; --surface: #16171b; --raised: #1c1d22; --ink: #ecedef; --ink-2: #c6c8cd; --muted: #9a9ea6; --faint: #6d7179;
+  --rule: #25272c; --rule-2: #32353b; --line: #8f939b; --line-faint: #464a52;
+  --broken: #ff7a66; --broken-soft: #2b1714; --unchecked: #f0b54a; --unchecked-soft: #2a2113;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); font-feature-settings: "tnum" 1, "cv11" 1; }
+button { font: inherit; color: inherit; }
+a { color: inherit; }
+code, pre, .mono { font-family: var(--mono); font-size: .86em; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+/* header */
+header.top { border-bottom: 1px solid var(--rule); background: var(--surface); }
+.top .wrap { display: flex; align-items: center; gap: 16px; min-height: 56px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -.01em; }
+.brand svg { flex: none; }
+.brand .proj { font-weight: 400; color: var(--muted); }
+.top .spacer { flex: 1; }
+.tabs { display: inline-flex; border: 1px solid var(--rule-2); border-radius: 999px; padding: 2px; background: var(--bg); }
+.tabs button { border: 0; background: transparent; padding: 5px 12px; border-radius: 999px; cursor: pointer; color: var(--muted); font-size: 13.5px; }
+.tabs button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--rule-2); }
+.iconbtn { border: 1px solid var(--rule-2); background: var(--surface); width: 34px; height: 34px; border-radius: 999px; display: inline-grid; place-items: center; cursor: pointer; color: var(--muted); }
+.iconbtn:hover { color: var(--ink); }
+
+/* value strip */
+.values { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--rule); }
+.values .wrap { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; }
+.value { text-align: left; border: 0; background: transparent; padding: 12px 14px 12px 0; cursor: pointer; display: flex; flex-direction: column; gap: 1px; border-right: 1px solid var(--rule); margin-right: 14px; }
+.value:last-child { border-right: 0; margin-right: 0; }
+.value .n { font-size: 22px; font-weight: 600; letter-spacing: -.02em; line-height: 1.15; }
+.value .n small { font-size: 14px; font-weight: 400; color: var(--muted); }
+.value .l { color: var(--muted); font-size: 13px; }
+.value .l .how { text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; }
+.value:hover .l .how { text-decoration-color: var(--muted); }
+.tag { display: inline-block; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; border: 1px solid var(--rule-2); color: var(--muted); border-radius: 4px; padding: 0 5px; margin-left: 6px; vertical-align: 2px; }
+
+main { padding: 22px 0 80px; }
+.runinfo { color: var(--muted); font-size: 13px; margin: 0 0 18px; display: flex; gap: 6px 16px; flex-wrap: wrap; }
+.banner { border: 1px solid var(--rule-2); border-radius: var(--r); padding: 12px 14px; margin: 0 0 18px; background: var(--surface); }
+h2.section { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 28px 0 10px; display: flex; align-items: baseline; gap: 8px; }
+h2.section .count { font-weight: 400; letter-spacing: 0; text-transform: none; }
+
+/* promise cards */
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r); margin: 0 0 12px; }
+.card.big { box-shadow: var(--shadow); }
+.card.broken { border-color: color-mix(in srgb, var(--broken) 45%, var(--rule)); }
+.card.draft, .card.unapproved { border-style: dashed; border-color: var(--rule-2); background: transparent; }
+.card-head { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 4px 10px; align-items: start; padding: 12px 14px; cursor: pointer; width: 100%; text-align: left; border: 0; background: transparent; border-radius: var(--r); }
+.card.big .card-head { display: block; padding: 18px 20px 6px; cursor: default; }
+.card-head .hmain { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.card.unchecked .card-head, .card.unapproved .card-head { grid-template-columns: minmax(0, 1fr); padding-left: 46px; }
+.card-head .sym { width: 22px; height: 22px; display: grid; place-items: center; margin-top: 1px; color: var(--muted); }
+.card-head .sentence { font-size: 15px; color: var(--ink-2); }
+.card.big .sentence { font-size: 21px; line-height: 1.35; color: var(--ink); letter-spacing: -.01em; font-weight: 500; }
+.card-head .meta { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.eyebrow { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.broken .eyebrow { color: var(--broken); }
+.unchecked .eyebrow { color: var(--unchecked); }
+.late .eyebrow, .unapproved .eyebrow, .invalid .eyebrow { color: var(--ink); }
+.draft .eyebrow, .kept .eyebrow, .retired .eyebrow { color: var(--muted); font-weight: 600; }
+.detail { color: var(--ink-2); font-size: 14.5px; }
+.card.big .detail { font-size: 15.5px; }
+.card-body { padding: 4px 20px 18px 46px; }
+.card.big .card-body { padding: 4px 20px 18px 20px; }
+.card:not(.big) .card-body { padding: 0 14px 14px 46px; }
+.card-head[aria-expanded="false"] + .card-body { display: none; }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--muted); font-size: 13.5px; margin: 10px 0 2px; }
+.facts b { color: var(--ink-2); font-weight: 500; }
+.verified { color: var(--ink-2); }
+details.more { border-top: 1px solid var(--rule); margin-top: 12px; }
+details.more > summary { list-style: none; cursor: pointer; padding: 10px 0 8px; color: var(--ink-2); font-size: 14px; display: flex; align-items: center; gap: 8px; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::before { content: ""; width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); transition: transform .15s; margin: 0 3px 0 1px; }
+details.more[open] > summary::before { transform: rotate(45deg); }
+details.more > .inner { padding: 0 0 8px 18px; }
+.checks { list-style: none; padding: 0; margin: 0; }
+.checks li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 2px 8px; padding: 7px 0; border-bottom: 1px solid var(--rule); }
+.checks li:last-child { border-bottom: 0; }
+.checks .s { color: var(--muted); }
+.checks .bad .s, .checks .bad .say { color: var(--broken); }
+.checks .say { color: var(--ink); }
+.checks .sub { grid-column: 2; color: var(--muted); font-size: 13px; }
+.rules { margin: 0; padding-left: 18px; color: var(--ink-2); }
+pre.code { background: var(--bg); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; overflow: auto; font-size: 12.5px; line-height: 1.5; margin: 6px 0 12px; max-height: 360px; }
+.codelabel { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.howto { background: var(--bg); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; margin: 10px 0 4px; font-size: 14px; color: var(--ink-2); }
+.howto ol { margin: 6px 0 0; padding-left: 20px; }
+.gaps { color: var(--ink-2); font-size: 13.5px; margin: 8px 0 0; padding-left: 18px; }
+
+/* the line */
+.line-wrap { margin: 10px 0 4px; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 4px; }
+.line { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(104px, 1fr); min-width: 100%; }
+.node { position: relative; padding-top: 4px; min-width: 0; }
+.node .stop { all: unset; display: block; cursor: context-menu; text-align: center; padding: 0 0 4px; border-radius: 8px; width: 100%; box-sizing: border-box; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.node .stop .nm, .node .stop .nt { padding: 0 6px; }
+.node .stop:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; }
+.node .stop:hover .nm { text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; }
+.track { position: relative; height: 22px; display: grid; place-items: center; }
+.track::before, .track::after { content: ""; position: absolute; top: 50%; height: 0; border-top: 2px solid var(--line); }
+.track::before { left: 0; right: calc(50% + 9px); }
+.track::after { left: calc(50% + 9px); right: 0; }
+.node[data-role="start"] .track::before, .node[data-role="end"] .track::after, .node.only .track::before, .node.only .track::after { display: none; }
+.node[data-in="dashed"] .track::before, .node[data-out="dashed"] .track::after { border-top: 2px dashed var(--unchecked); }
+.node[data-in="faded"] .track::before, .node[data-out="faded"] .track::after { border-top: 2px dotted var(--line-faint); }
+.node[data-in="cut"] .track::before { right: calc(50% + 26px); }
+.cut-tick { position: absolute; top: calc(50% - 7px); right: calc(50% + 24px); width: 2px; height: 14px; background: var(--line); border-radius: 1px; }
+.mark { position: relative; z-index: 1; width: 12px; height: 12px; border-radius: 50%; background: var(--line); box-shadow: 0 0 0 3px var(--surface); }
+.card.draft .mark, .card.unapproved .mark { box-shadow: 0 0 0 3px var(--bg); }
+.node[data-role="start"] .mark { background: var(--surface); border: 2px solid var(--line); }
+.node[data-role="end"] .mark { width: 14px; height: 14px; border-radius: 3px; }
+.node[data-state="unchecked"] .mark, .node[data-state="not_run"] .mark { background: var(--surface); border: 2px dashed var(--unchecked); }
+.node[data-state="after_break"] .mark { background: var(--surface); border: 2px dotted var(--line-faint); }
+.node[data-state="uncheckable"] .mark { background: var(--surface); border: 2px solid var(--line); }
+.node[data-state="broken"] .mark { width: 22px; height: 22px; border-radius: 50%; background: var(--broken); display: grid; place-items: center; box-shadow: 0 0 0 4px var(--surface); }
+.node[data-state="broken"] .mark::before { content: "✕"; color: var(--surface); font-size: 12px; font-weight: 800; line-height: 1; }
+.nm { font-family: var(--mono); font-size: 12.5px; color: var(--ink); display: block; overflow-wrap: anywhere; margin-top: 6px; line-height: 1.3; }
+.nt { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; line-height: 1.3; }
+.node[data-state="broken"] .nm { color: var(--broken); font-weight: 700; }
+.node[data-state="broken"] .nt { color: var(--broken); font-weight: 600; }
+.node[data-state="unchecked"] .nt, .node[data-state="not_run"] .nt { color: var(--unchecked); font-weight: 600; }
+.node[data-state="after_break"] .nm { color: var(--muted); }
+.node.collapsed .mark { width: 30px; height: 18px; border-radius: 9px; background: var(--surface); border: 1.5px solid var(--line); font-size: 11px; display: grid; place-items: center; color: var(--muted); }
+.side { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+.side button { all: unset; cursor: context-menu; font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); border-bottom: 1px dashed var(--rule-2); }
+.side .unchecked-side { color: var(--unchecked); border-bottom-color: var(--unchecked); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 12.5px; margin: 6px 0 0; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 22px; height: 0; border-top: 2px solid var(--line); }
+.legend i.d { border-top: 2px dashed var(--unchecked); }
+.legend i.x { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--broken); }
+
+/* vertical line on narrow screens */
+@media (max-width: 640px) {
+  .line { grid-auto-flow: row; grid-auto-columns: auto; }
+  .node { padding: 0; }
+  .node .stop { display: grid; grid-template-columns: 26px minmax(0, 1fr); text-align: left; padding: 0 4px 0 0; min-height: 48px; align-items: center; }
+  .track { height: 100%; min-height: 48px; width: 26px; grid-row: 1 / 3; }
+  .track::before, .track::after { left: 50%; right: auto; width: 0; height: auto; border-top: 0 !important; border-left: 2px solid var(--line); }
+  .track::before { top: 0; bottom: calc(50% + 9px); }
+  .track::after { top: calc(50% + 9px); bottom: 0; }
+  .node[data-in="dashed"] .track::before, .node[data-out="dashed"] .track::after { border-left: 2px dashed var(--unchecked); }
+  .node[data-in="faded"] .track::before, .node[data-out="faded"] .track::after { border-left: 2px dotted var(--line-faint); }
+  .node[data-in="cut"] .track::before { bottom: calc(50% + 26px); }
+  .cut-tick { top: auto; right: auto; left: calc(50% - 6px); bottom: calc(50% + 24px); width: 14px; height: 2px; }
+  .nm { margin-top: 0; font-size: 13.5px; }
+  .nt { font-size: 12.5px; }
+  .card-body, .card:not(.big) .card-body { padding-left: 14px; padding-right: 14px; }
+  .card.big .card-head { padding: 16px 14px 6px; }
+  .card.big .sentence { font-size: 19px; }
+  .card-head .meta { grid-column: 2 / 3; white-space: normal; }
+  .card-head { grid-template-columns: 22px minmax(0, 1fr); }
+  .card.unchecked .card-head, .card.unapproved .card-head { padding-left: 14px; }
+  .values .wrap { padding: 0 12px; }
+  .value { padding: 10px 8px 10px 0; margin-right: 8px; }
+  .value .n { font-size: 19px; }
+  .value .l { font-size: 12px; line-height: 1.3; }
+  .value .l .long { display: none; }
+  .node .stop { min-height: 58px; }
+  .track { min-height: 58px; }
+}
+
+/* all steps view */
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 0 0 12px; }
+.search { flex: 1 1 240px; border: 1px solid var(--rule-2); border-radius: 8px; padding: 9px 12px; background: var(--surface); color: var(--ink); font: inherit; min-width: 0; }
+.filters { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.filters button { border: 1px solid var(--rule-2); background: var(--surface); padding: 6px 10px; border-radius: 999px; cursor: pointer; font-size: 13px; color: var(--muted); }
+.filters button[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+.shown { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+.rows { border: 1px solid var(--rule); border-radius: var(--r); background: var(--surface); overflow: hidden; }
+.row { display: grid; grid-template-columns: 18px minmax(0, 2.2fr) minmax(0, 1.6fr) 64px minmax(0, 1.6fr); gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--rule); align-items: baseline; cursor: context-menu; width: 100%; text-align: left; background: transparent; border-left: 0; border-right: 0; border-top: 0; }
+.row:last-child { border-bottom: 0; }
+.row:hover { background: var(--bg); }
+.row .rn { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+.row .rk { color: var(--muted); font-size: 12px; margin-left: 6px; font-family: var(--sans); }
+.row .rf { color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.row .rt { color: var(--muted); font-size: 12.5px; text-align: right; }
+.row .rp { font-size: 12.5px; color: var(--ink-2); }
+.row .st-unchecked { color: var(--unchecked); font-weight: 600; }
+.row .st-broken { color: var(--broken); font-weight: 700; }
+.rowhead { display: grid; grid-template-columns: 18px minmax(0, 2.2fr) minmax(0, 1.6fr) 64px minmax(0, 1.6fr); gap: 10px; padding: 8px 12px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--rule); background: var(--bg); }
+.rowhead .rt { text-align: right; }
+@media (max-width: 640px) {
+  .row, .rowhead { grid-template-columns: 18px minmax(0, 1fr) 44px; }
+  .row .rf, .rowhead .rf, .row .rp, .rowhead .rp { display: none; }
+  .row .rn::after { content: attr(data-sub); display: block; color: var(--muted); font-size: 12px; font-family: var(--sans); margin-top: 2px; }
+}
+.more-btn { display: block; margin: 12px auto 0; border: 1px solid var(--rule-2); background: var(--surface); border-radius: 999px; padding: 7px 14px; cursor: pointer; color: var(--ink-2); }
+
+/* menu + panel */
+.menu { position: fixed; z-index: 30; min-width: 240px; background: var(--raised); border: 1px solid var(--rule-2); border-radius: 10px; box-shadow: var(--shadow); padding: 6px; display: none; }
+.menu[data-open="true"] { display: block; }
+.menu .mh { padding: 6px 10px 6px; color: var(--muted); font-size: 12px; font-family: var(--mono); border-bottom: 1px solid var(--rule); margin-bottom: 4px; overflow-wrap: anywhere; }
+.menu button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 9px 10px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+.menu button:hover, .menu button:focus { background: var(--bg); outline: none; }
+@media (max-width: 640px) {
+  .menu { left: 8px !important; right: 8px; top: auto !important; bottom: 8px; min-width: 0; padding: 8px; border-radius: 14px; }
+  .menu button { padding: 13px 12px; font-size: 15.5px; }
+}
+.scrim { position: fixed; inset: 0; background: rgba(10,10,12,.28); z-index: 25; display: none; }
+.scrim[data-open="true"] { display: block; }
+.panel { position: fixed; z-index: 26; top: 0; right: 0; bottom: 0; width: min(460px, 100%); background: var(--surface); border-left: 1px solid var(--rule-2); box-shadow: var(--shadow); display: none; flex-direction: column; }
+.panel[data-open="true"] { display: flex; }
+.panel .ph { display: flex; align-items: flex-start; gap: 10px; padding: 16px 18px 10px; border-bottom: 1px solid var(--rule); }
+.panel .ph h3 { margin: 0; font-size: 17px; font-weight: 600; flex: 1; letter-spacing: -.01em; }
+.panel .ph .k { display: block; color: var(--muted); font-size: 12.5px; font-weight: 400; font-family: var(--mono); margin-top: 2px; }
+.panel .pb { padding: 14px 18px 30px; overflow: auto; }
+.panel .pb p { margin: 0 0 10px; }
+.panel .pb ul { margin: 0 0 12px; padding-left: 18px; }
+.panel .pb li { margin: 3px 0; }
+.panel textarea { width: 100%; min-height: 220px; font: 12.5px/1.5 var(--mono); border: 1px solid var(--rule); border-radius: 8px; padding: 10px; background: var(--bg); color: var(--ink); }
+@media (max-width: 640px) {
+  .panel { top: auto; left: 0; width: 100%; max-height: 82vh; border-left: 0; border-top: 1px solid var(--rule-2); border-radius: 16px 16px 0 0; }
+}
+.chip { display: inline-block; border: 1px solid var(--rule-2); border-radius: 999px; padding: 0 8px; font-size: 12px; color: var(--muted); margin: 0 4px 4px 0; }
+.chip.broken { color: var(--broken); border-color: var(--broken); font-weight: 600; }
+.chip.unchecked { color: var(--unchecked); border-color: var(--unchecked); font-weight: 600; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 999px; font-size: 14px; z-index: 40; display: none; }
+.toast[data-open="true"] { display: block; }
+footer.foot { color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--rule); padding: 18px 0 40px; }
+footer.foot p { margin: 4px 0; }
+.empty { color: var(--muted); padding: 24px; text-align: center; border: 1px dashed var(--rule-2); border-radius: var(--r); }
+@media print { .values { position: static; } .iconbtn, .tabs { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div role="note" style="background:#fff4d6;color:#3d2c00;padding:10px 16px;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;border-bottom:1px solid #e8d49a"><strong>Demo on dbt's sample project.</strong> Run 2 of 2: one payment whose order doesn't exist was added. Dana Lee, Ari Chen and Mo Patel are made-up owners: a script played them to approve these promises. <a href="../" style="color:inherit;font-weight:600">About this demo</a> · <a href="../kept/" style="color:inherit;font-weight:600">See run 1, before it</a></div>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M2 11h6.5M13.5 11H20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="2.5" cy="11" r="2" fill="currentColor"/><circle cx="19.5" cy="11" r="2" fill="currentColor"/></svg>
+      <span>Promiseline</span><span class="proj" id="proj"></span>
+    </div>
+    <div class="spacer"></div>
+    <div class="tabs" role="group" aria-label="View">
+      <button type="button" id="tab-promises" aria-pressed="true">Promises</button>
+      <button type="button" id="tab-steps" aria-pressed="false">All steps</button>
+    </div>
+    <button type="button" class="iconbtn" id="theme" aria-label="Theme: follows your system" title="Theme: follows your system">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg>
+    </button>
+  </div>
+</header>
+<nav class="values" aria-label="Summary"><div class="wrap" id="values"></div></nav>
+<main>
+  <div class="wrap">
+    <p class="runinfo" id="runinfo"></p>
+    <div id="view-promises"></div>
+    <div id="view-steps" hidden></div>
+  </div>
+</main>
+<footer class="foot"><div class="wrap" id="foot"></div></footer>
+
+<div class="menu" id="menu" role="menu" aria-label="Step"></div>
+<div class="scrim" id="scrim"></div>
+<aside class="panel" id="panel" role="dialog" aria-modal="false" aria-labelledby="panel-title">
+  <div class="ph"><h3 id="panel-title"></h3><button type="button" class="iconbtn" id="panel-close" aria-label="Close">✕</button></div>
+  <div class="pb" id="panel-body"></div>
+</aside>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script id="promiseline-data" type="application/json">{"version":"0.1.0","generated_at":"2026-12-15T17:06:42.089900+00:00","project":{"name":"jaffle_shop","dbt_version":"1.12.8","models":5,"steps":8,"tests":22},"run":{"generated_at":"2026-12-15T17:06:41.605265Z","invocation_id":"a9f41ce3-5895-40d6-93df-f2a375c1792f","results":30,"runs_seen":3,"first_run":"2026-12-15T17:06:36.843102Z","other_tests":{"total":20,"passed":20,"failed":0}},"summary":{"kept":1,"counted":3,"drafts":2,"unapproved":0,"by_status":{"kept":["order_status_is_known"],"broken":["payments_reach_order_totals"],"late":[],"unchecked":["every_order_has_a_customer"]},"not_counted":[{"id":"one_row_per_customer","status":"draft","headline":"Draft, needs an owner"},{"id":"one_row_per_order","status":"draft","headline":"Draft, needs an owner"}],"unchecked_steps":[{"uid":"model.jaffle_shop.stg_orders","name":"stg_orders","promises":["every_order_has_a_customer"]}],"caught":[{"promise":"payments_reach_order_totals","run":"2026-12-15T17:06:41.605265Z","checks":1}]},"promises":[{"id":"payments_reach_order_totals","promise":"Every payment shows up in the order totals finance reports.","status":"broken","headline":"Broken at orders","detail":"Order totals add up to everything customers paid. This check failed (1 row returned).","owner":"finance@example.com","because":"Payments without a matching order were once dropped, and nobody noticed for weeks.","approved":{"by":"Dana Lee","on":"2026-12-15"},"approval_counts":true,"approval":{"counts":true,"reason":"Approved in finance@example.com's own commit d14c328.","via":"commit","commit":"d14c328292afdd04c24c2996b63531ab86333088","author_name":"Dana Lee","author_email":"finance@example.com","when":"2026-12-15T12:06:37-05:00","review_url":null},"starts_at":"raw_payments","ends_at":"orders","deadline":null,"line":[{"uid":"seed.jaffle_shop.raw_payments","name":"raw_payments","kind":"seed","role":"start","state":"ok","checks":[],"note":null},{"uid":"model.jaffle_shop.stg_payments","name":"stg_payments","kind":"model","role":"step","state":"ok","checks":[1],"note":null},{"uid":"model.jaffle_shop.orders","name":"orders","kind":"model","role":"end","state":"broken","checks":[2],"note":null}],"side_steps":[],"broken_at":"orders","unchecked_steps":[],"checks":[{"index":1,"at":"stg_payments","say":"No payment is lost or repeated during cleanup.","check":"same_rows","test":"promise_payments_reach_order_totals__stg_payments__same_rows","params":{"as":"raw_payments"},"state":"pass","failures":0,"last_ran":"2026-12-15T17:06:41.436295Z","reused":false,"note":null,"sql":"-- Generated by Promiseline from promises/payments_reach_order_totals.yml. Don't edit this file: change the promise, then run `promiseline generate`.\n-- Promise: Every payment shows up in the order totals finance reports.\n-- Check 1 of 2, at stg_payments: No payment is lost or repeated during cleanup.\n-- An ordinary dbt test: it fails when it returns rows, and keeps working if Promiseline is removed.\n\n{{ config(\n    severity='error',\n    tags=['promiseline'],\n    meta={'promiseline': {'promise': 'payments_reach_order_totals', 'check': 1, 'at': 'stg_payments', 'type': 'same_rows', 'fingerprint': 'ca7f2d7785fb86d4'}}\n) }}\n\nwith here as (\n    select count(*) as row_count from {{ ref('stg_payments') }}\n),\n\nthere as (\n    select count(*) as row_count from {{ ref('raw_payments') }}\n)\n\nselect\n    'row counts differ' as problem,\n    here.row_count as rows_here,\n    there.row_count as rows_there\nfrom here\ncross join there\nwhere here.row_count <> there.row_count\n","sql_path":"tests/promiseline/promise_payments_reach_order_totals__stg_payments__same_rows.sql","step_uid":"model.jaffle_shop.stg_payments","test_uid":"test.jaffle_shop.promise_payments_reach_order_totals__stg_payments__same_rows","message":null,"kind":"generated"},{"index":2,"at":"orders","say":"Order totals add up to everything customers paid.","check":"same_total","test":"promise_payments_reach_order_totals__orders__same_total","params":{"of":"amount","as":"stg_payments"},"state":"fail","failures":1,"last_ran":"2026-12-15T17:06:41.588884Z","reused":false,"note":null,"sql":"-- Generated by Promiseline from promises/payments_reach_order_totals.yml. Don't edit this file: change the promise, then run `promiseline generate`.\n-- Promise: Every payment shows up in the order totals finance reports.\n-- Check 2 of 2, at orders: Order totals add up to everything customers paid.\n-- An ordinary dbt test: it fails when it returns rows, and keeps working if Promiseline is removed.\n\n{{ config(\n    severity='error',\n    tags=['promiseline'],\n    meta={'promiseline': {'promise': 'payments_reach_order_totals', 'check': 2, 'at': 'orders', 'type': 'same_total', 'fingerprint': 'ca7f2d7785fb86d4'}}\n) }}\n\nwith here as (\n    select coalesce(sum(amount), 0) as total from {{ ref('orders') }}\n),\n\nthere as (\n    select coalesce(sum(amount), 0) as total from {{ ref('stg_payments') }}\n)\n\nselect\n    here.total as total_here,\n    there.total as total_there,\n    here.total - there.total as difference\nfrom here\ncross join there\nwhere abs(here.total - there.total) > 0.00000001 * (abs(here.total) + abs(there.total) + 1)\n","sql_path":"tests/promiseline/promise_payments_reach_order_totals__orders__same_total.sql","step_uid":"model.jaffle_shop.orders","test_uid":"test.jaffle_shop.promise_payments_reach_order_totals__orders__same_total","message":"Got 1 result, configured to fail if != 0","kind":"generated"}],"for_ai":["Quote order totals only while this promise is kept.","Ask the owner before changing any step on this path."],"if_broken":{"level":"error","tell":"#finance-data"},"file":"payments_reach_order_totals.yml","drafted_by":null,"problems":[],"broken_uid":"model.jaffle_shop.orders","approval_text":"Approved by Dana Lee on 2026-12-15 (confirmed by their Git commit d14c328).","late":null,"last_ran":"2026-12-15T17:06:41.588884Z","yaml":"promise: Every payment shows up in the order totals finance reports.\nid: payments_reach_order_totals\nstatus: approved            # draft, approved or retired\nowner: finance@example.com  # the person who decides, not the person who codes\napproved:\n  by: Dana Lee\n  on: 2026-12-15\nbecause: Payments without a matching order were once dropped, and nobody noticed for weeks.\n\nstarts_at: raw_payments     # where the data comes in\nends_at: orders             # the table or dashboard people rely on\n\nchecks:\n  - at: stg_payments\n    say: No payment is lost or repeated during cleanup.\n    check: same_rows\n    as: raw_payments\n  - at: orders\n    say: Order totals add up to everything customers paid.\n    check: same_total\n    of: amount\n    as: stg_payments\n\nif_broken:\n  level: error\n  tell: \"#finance-data\"\n\nfor_ai:\n  - Quote order totals only while this promise is kept.\n  - Ask the owner before changing any step on this path.\n","path":"promises/payments_reach_order_totals.yml","gaps":[],"context_for_ai":"# Promiseline context for `orders`\n\ndbt project `jaffle_shop`. Latest dbt run seen: 2026-12-15T17:06:41.605265Z.\n\nApproved promises that pass through `orders` (follow their rules for AI):\n\n1. \"Every payment shows up in the order totals finance reports.\" (payments_reach_order_totals) is BROKEN: Broken at orders.\n   Order totals add up to everything customers paid. This check failed (1 row returned).\n   `orders` is the table or dashboard people rely on.\n   Owner: finance@example.com. Approved by Dana Lee on 2026-12-15 (confirmed by their Git commit d14c328).\n   Because: Payments without a matching order were once dropped, and nobody noticed for weeks.\n   Line: raw_payments -> stg_payments -> orders [BROKEN HERE]\n   Check here: Order totals add up to everything customers paid. (fail)\n   Rules for AI:\n   - Quote order totals only while this promise is kept.\n   - Ask the owner before changing any step on this path.\n\n2. \"Every order belongs to a customer we know.\" (every_order_has_a_customer) is UNCHECKED: Unchecked: nobody checks stg_orders.\n   Every check that ran passed, but nothing checks stg_orders. Add a check there, or the promise can break there unseen.\n   `orders` is the table or dashboard people rely on.\n   Owner: sales@example.com. Approved by Mo Patel on 2026-12-15 (confirmed by their Git commit f49699a).\n   Because: Revenue per customer is how account managers are paid; orphan orders would pay nobody.\n   Line: raw_orders -> stg_orders [nobody checks this step] -> orders\n   Check here: Every order has a matching customer. (pass)\n   Rules for AI:\n   - Don't count orders without a customer as real orders.\n\n3. \"Every order has a known status, from placed to returned.\" (order_status_is_known) is KEPT: Kept.\n   `orders` is the table or dashboard people rely on.\n   Owner: ops@example.com. Approved by Ari Chen on 2026-12-15 (confirmed by their Git commit 2048522).\n   Because: Fulfilment reports group orders by status; an unknown status silently drops out of every count.\n   Line: raw_orders -> stg_orders -> orders\n   Check here: Every order in the final table has a status from the agreed list. (pass)\n   Rules for AI:\n   - Treat a status outside the agreed list as a data problem, not a new category.\n\nDrafts and unapproved promises here (not approved by their owner; don't rely on them):\n- \"Each order appears exactly once in orders.\" (one_row_per_order): Draft, needs an owner.\n\nRules: never mark a promise approved or write an `approved:` block; only its owner can. You may draft a new promise with `status: draft`.\n"},{"id":"every_order_has_a_customer","promise":"Every order belongs to a customer we know.","status":"unchecked","headline":"Unchecked: nobody checks stg_orders","detail":"Every check that ran passed, but nothing checks stg_orders. Add a check there, or the promise can break there unseen.","owner":"sales@example.com","because":"Revenue per customer is how account managers are paid; orphan orders would pay nobody.","approved":{"by":"Mo Patel","on":"2026-12-15"},"approval_counts":true,"approval":{"counts":true,"reason":"Approved in sales@example.com's own commit f49699a.","via":"commit","commit":"f49699af5530631dadbe09eafe6ca238ecc537c3","author_name":"Mo Patel","author_email":"sales@example.com","when":"2026-12-15T12:06:37-05:00","review_url":null},"starts_at":"raw_orders","ends_at":"orders","deadline":null,"line":[{"uid":"seed.jaffle_shop.raw_orders","name":"raw_orders","kind":"seed","role":"start","state":"ok","checks":[],"note":null},{"uid":"model.jaffle_shop.stg_orders","name":"stg_orders","kind":"model","role":"step","state":"unchecked","checks":[],"note":"Nobody checks this step."},{"uid":"model.jaffle_shop.orders","name":"orders","kind":"model","role":"end","state":"ok","checks":[1],"note":null}],"side_steps":[],"broken_at":null,"unchecked_steps":["stg_orders"],"checks":[{"index":1,"at":"orders","say":"Every order has a matching customer.","check":null,"test":"relationships_orders_customer_id__customer_id__ref_customers_","params":{},"state":"pass","failures":0,"last_ran":"2026-12-15T17:06:41.588314Z","reused":false,"note":null,"sql":null,"sql_path":null,"step_uid":"model.jaffle_shop.orders","test_uid":"test.jaffle_shop.relationships_orders_customer_id__customer_id__ref_customers_.c6ec7f58f2","message":null,"kind":"existing dbt test"}],"for_ai":["Don't count orders without a customer as real orders."],"if_broken":{"level":"warn","tell":null},"file":"every_order_has_a_customer.yml","drafted_by":null,"problems":[],"broken_uid":null,"approval_text":"Approved by Mo Patel on 2026-12-15 (confirmed by their Git commit f49699a).","late":null,"last_ran":"2026-12-15T17:06:41.588314Z","yaml":"promise: Every order belongs to a customer we know.\nid: every_order_has_a_customer\nstatus: approved\nowner: sales@example.com\napproved:\n  by: Mo Patel\n  on: 2026-12-15\nbecause: Revenue per customer is how account managers are paid; orphan orders would pay nobody.\n\nstarts_at: raw_orders\nends_at: orders\n\nchecks:\n  - at: orders\n    say: Every order has a matching customer.\n    test: relationships_orders_customer_id__customer_id__ref_customers_\n\nif_broken:\n  level: warn\n\nfor_ai:\n  - Don't count orders without a customer as real orders.\n","path":"promises/every_order_has_a_customer.yml","gaps":[],"context_for_ai":"# Promiseline context for `orders`\n\ndbt project `jaffle_shop`. Latest dbt run seen: 2026-12-15T17:06:41.605265Z.\n\nApproved promises that pass through `orders` (follow their rules for AI):\n\n1. \"Every payment shows up in the order totals finance reports.\" (payments_reach_order_totals) is BROKEN: Broken at orders.\n   Order totals add up to everything customers paid. This check failed (1 row returned).\n   `orders` is the table or dashboard people rely on.\n   Owner: finance@example.com. Approved by Dana Lee on 2026-12-15 (confirmed by their Git commit d14c328).\n   Because: Payments without a matching order were once dropped, and nobody noticed for weeks.\n   Line: raw_payments -> stg_payments -> orders [BROKEN HERE]\n   Check here: Order totals add up to everything customers paid. (fail)\n   Rules for AI:\n   - Quote order totals only while this promise is kept.\n   - Ask the owner before changing any step on this path.\n\n2. \"Every order belongs to a customer we know.\" (every_order_has_a_customer) is UNCHECKED: Unchecked: nobody checks stg_orders.\n   Every check that ran passed, but nothing checks stg_orders. Add a check there, or the promise can break there unseen.\n   `orders` is the table or dashboard people rely on.\n   Owner: sales@example.com. Approved by Mo Patel on 2026-12-15 (confirmed by their Git commit f49699a).\n   Because: Revenue per customer is how account managers are paid; orphan orders would pay nobody.\n   Line: raw_orders -> stg_orders [nobody checks this step] -> orders\n   Check here: Every order has a matching customer. (pass)\n   Rules for AI:\n   - Don't count orders without a customer as real orders.\n\n3. \"Every order has a known status, from placed to returned.\" (order_status_is_known) is KEPT: Kept.\n   `orders` is the table or dashboard people rely on.\n   Owner: ops@example.com. Approved by Ari Chen on 2026-12-15 (confirmed by their Git commit 2048522).\n   Because: Fulfilment reports group orders by status; an unknown status silently drops out of every count.\n   Line: raw_orders -> stg_orders -> orders\n   Check here: Every order in the final table has a status from the agreed list. (pass)\n   Rules for AI:\n   - Treat a status outside the agreed list as a data problem, not a new category.\n\nDrafts and unapproved promises here (not approved by their owner; don't rely on them):\n- \"Each order appears exactly once in orders.\" (one_row_per_order): Draft, needs an owner.\n\nRules: never mark a promise approved or write an `approved:` block; only its owner can. You may draft a new promise with `status: draft`.\n"},{"id":"order_status_is_known","promise":"Every order has a known status, from placed to returned.","status":"kept","headline":"Kept","detail":"All 2 checks passed.","owner":"ops@example.com","because":"Fulfilment reports group orders by status; an unknown status silently drops out of every count.","approved":{"by":"Ari Chen","on":"2026-12-15"},"approval_counts":true,"approval":{"counts":true,"reason":"Approved in ops@example.com's own commit 2048522.","via":"commit","commit":"2048522585804b7f7414272130259f79aa4ddcb8","author_name":"Ari Chen","author_email":"ops@example.com","when":"2026-12-15T12:06:37-05:00","review_url":null},"starts_at":"raw_orders","ends_at":"orders","deadline":null,"line":[{"uid":"seed.jaffle_shop.raw_orders","name":"raw_orders","kind":"seed","role":"start","state":"ok","checks":[],"note":null},{"uid":"model.jaffle_shop.stg_orders","name":"stg_orders","kind":"model","role":"step","state":"ok","checks":[1],"note":null},{"uid":"model.jaffle_shop.orders","name":"orders","kind":"model","role":"end","state":"ok","checks":[2],"note":null}],"side_steps":[],"broken_at":null,"unchecked_steps":[],"checks":[{"index":1,"at":"stg_orders","say":"Every order has a known status after cleanup.","check":null,"test":"accepted_values_stg_orders_status__placed__shipped__completed__return_pending__returned","params":{},"state":"pass","failures":0,"last_ran":"2026-12-15T17:06:41.428925Z","reused":false,"note":null,"sql":null,"sql_path":null,"step_uid":"model.jaffle_shop.stg_orders","test_uid":"test.jaffle_shop.accepted_values_stg_orders_status__placed__shipped__completed__return_pending__returned.080fb20aad","message":null,"kind":"existing dbt test"},{"index":2,"at":"orders","say":"Every order in the final table has a status from the agreed list.","check":null,"test":"accepted_values_orders_status__placed__shipped__completed__return_pending__returned","params":{},"state":"pass","failures":0,"last_ran":"2026-12-15T17:06:41.580532Z","reused":false,"note":null,"sql":null,"sql_path":null,"step_uid":"model.jaffle_shop.orders","test_uid":"test.jaffle_shop.accepted_values_orders_status__placed__shipped__completed__return_pending__returned.be6b5b5ec3","message":null,"kind":"existing dbt test"}],"for_ai":["Treat a status outside the agreed list as a data problem, not a new category."],"if_broken":{"level":"error","tell":null},"file":"order_status_is_known.yml","drafted_by":null,"problems":[],"broken_uid":null,"approval_text":"Approved by Ari Chen on 2026-12-15 (confirmed by their Git commit 2048522).","late":null,"last_ran":"2026-12-15T17:06:41.580532Z","yaml":"promise: Every order has a known status, from placed to returned.\nid: order_status_is_known\nstatus: approved\nowner: ops@example.com\napproved:\n  by: Ari Chen\n  on: 2026-12-15\nbecause: Fulfilment reports group orders by status; an unknown status silently drops out of every count.\n\nstarts_at: raw_orders\nends_at: orders\n\nchecks:\n  - at: stg_orders\n    say: Every order has a known status after cleanup.\n    test: accepted_values_stg_orders_status__placed__shipped__completed__return_pending__returned\n  - at: orders\n    say: Every order in the final table has a status from the agreed list.\n    test: accepted_values_orders_status__placed__shipped__completed__return_pending__returned\n\nif_broken:\n  level: error\n\nfor_ai:\n  - Treat a status outside the agreed list as a data problem, not a new category.\n","path":"promises/order_status_is_known.yml","gaps":[],"context_for_ai":"# Promiseline context for `orders`\n\ndbt project `jaffle_shop`. Latest dbt run seen: 2026-12-15T17:06:41.605265Z.\n\nApproved promises that pass through `orders` (follow their rules for AI):\n\n1. \"Every payment shows up in the order totals finance reports.\" (payments_reach_order_totals) is BROKEN: Broken at orders.\n   Order totals add up to everything customers paid. This check failed (1 row returned).\n   `orders` is the table or dashboard people rely on.\n   Owner: finance@example.com. Approved by Dana Lee on 2026-12-15 (confirmed by their Git commit d14c328).\n   Because: Payments without a matching order were once dropped, and nobody noticed for weeks.\n   Line: raw_payments -> stg_payments -> orders [BROKEN HERE]\n   Check here: Order totals add up to everything customers paid. (fail)\n   Rules for AI:\n   - Quote order totals only while this promise is kept.\n   - Ask the owner before changing any step on this path.\n\n2. \"Every order belongs to a customer we know.\" (every_order_has_a_customer) is UNCHECKED: Unchecked: nobody checks stg_orders.\n   Every check that ran passed, but nothing checks stg_orders. Add a check there, or the promise can break there unseen.\n   `orders` is the table or dashboard people rely on.\n   Owner: sales@example.com. Approved by Mo Patel on 2026-12-15 (confirmed by their Git commit f49699a).\n   Because: Revenue per customer is how account managers are paid; orphan orders would pay nobody.\n   Line: raw_orders -> stg_orders [nobody checks this step] -> orders\n   Check here: Every order has a matching customer. (pass)\n   Rules for AI:\n   - Don't count orders without a customer as real orders.\n\n3. \"Every order has a known status, from placed to returned.\" (order_status_is_known) is KEPT: Kept.\n   `orders` is the table or dashboard people rely on.\n   Owner: ops@example.com. Approved by Ari Chen on 2026-12-15 (confirmed by their Git commit 2048522).\n   Because: Fulfilment reports group orders by status; an unknown status silently drops out of every count.\n   Line: raw_orders -> stg_orders -> orders\n   Check here: Every order in the final table has a status from the agreed list. (pass)\n   Rules for AI:\n   - Treat a status outside the agreed list as a data problem, not a new category.\n\nDrafts and unapproved promises here (not approved by their owner; don't rely on them):\n- \"Each order appears exactly once in orders.\" (one_row_per_order): Draft, needs an owner.\n\nRules: never mark a promise approved or write an `approved:` block; only its owner can. You may draft a new promise with `status: draft`.\n"},{"id":"one_row_per_customer","promise":"Each customer appears exactly once in customers.","status":"draft","headline":"Draft, needs an owner","detail":"Drafted by promiseline scan. Nothing here counts until its owner approves it.","owner":"","because":"","approved":null,"approval_counts":false,"approval":{"counts":false,"reason":"","via":"","commit":null,"author_name":null,"author_email":null,"when":null,"review_url":null},"starts_at":"raw_customers","ends_at":"customers","deadline":null,"line":[{"uid":"seed.jaffle_shop.raw_customers","name":"raw_customers","kind":"seed","role":"start","state":"ok","checks":[],"note":null},{"uid":"model.jaffle_shop.stg_customers","name":"stg_customers","kind":"model","role":"step","state":"ok","checks":[1],"note":null},{"uid":"model.jaffle_shop.customers","name":"customers","kind":"model","role":"end","state":"ok","checks":[2,3],"note":null}],"side_steps":[],"broken_at":null,"unchecked_steps":[],"checks":[{"index":1,"at":"stg_customers","say":"Each customer appears once.","check":null,"test":"unique_stg_customers_customer_id","params":{},"state":"pass","failures":0,"last_ran":"2026-12-15T17:06:41.433432Z","reused":false,"note":null,"sql":null,"sql_path":null,"step_uid":"model.jaffle_shop.stg_customers","test_uid":"test.jaffle_shop.unique_stg_customers_customer_id.c7614daada","message":null,"kind":"existing dbt test"},{"index":2,"at":"customers","say":"Each customer appears exactly once.","check":null,"test":"unique_customers_customer_id","params":{},"state":"pass","failures":0,"last_ran":"2026-12-15T17:06:41.590945Z","reused":false,"note":null,"sql":null,"sql_path":null,"step_uid":"model.jaffle_shop.customers","test_uid":"test.jaffle_shop.unique_customers_customer_id.c5af1ff4b1","message":null,"kind":"existing dbt test"},{"index":3,"at":"customers","say":"Every row has a customer id.","check":null,"test":"not_null_customers_customer_id","params":{},"state":"pass","failures":0,"last_ran":"2026-12-15T17:06:41.586966Z","reused":false,"note":null,"sql":null,"sql_path":null,"step_uid":"model.jaffle_shop.customers","test_uid":"test.jaffle_shop.not_null_customers_customer_id.5c9bf9911d","message":null,"kind":"existing dbt test"}],"for_ai":["Count customers with count(*) on customers only while this promise is kept."],"if_broken":{"level":"error","tell":null},"file":"one_row_per_customer.yml","drafted_by":"promiseline scan","problems":[],"broken_uid":null,"approval_text":"Not approved yet.","late":null,"last_ran":"2026-12-15T17:06:41.590945Z","yaml":"# Drafted by `promiseline scan` on 2026-12-15 from what this project already has:\n#   the dbt test unique_customers_customer_id.\n# Nothing here counts until its owner approves it. Edit the sentence, fill in `owner`\n# (the person who decides) and `because`, then the owner runs: promiseline approve one_row_per_customer\npromise: Each customer appears exactly once in customers.\nid: one_row_per_customer\nstatus: draft               # draft, approved or retired\nowner: \"\"                   # the person who decides, not the person who codes\nbecause: \"\"                 # why this promise exists, in the owner's words\ndrafted_by: promiseline scan\n\nstarts_at: raw_customers    # where the data comes in\nends_at: customers          # the table or dashboard people rely on\n\nchecks:\n  - at: stg_customers\n    say: Each customer appears once.\n    test: unique_stg_customers_customer_id\n  - at: customers\n    say: Each customer appears exactly once.\n    test: unique_customers_customer_id\n  - at: customers\n    say: Every row has a customer id.\n    test: not_null_customers_customer_id\n\nif_broken:\n  level: error\n\nfor_ai:\n  - \"Count customers with count(*) on customers only while this promise is kept.\"\n","path":"promises/one_row_per_customer.yml","gaps":["`owner` is empty: add the email of the person who decides (not the person who codes).","`because` is empty: the owner writes why this promise exists."],"context_for_ai":"# Promiseline context for `customers`\n\ndbt project `jaffle_shop`. Latest dbt run seen: 2026-12-15T17:06:41.605265Z.\n\nNo approved promise passes through `customers`.\nDrafts and unapproved promises here (not approved by their owner; don't rely on them):\n- \"Each customer appears exactly once in customers.\" (one_row_per_customer): Draft, needs an owner.\n\nRules: never mark a promise approved or write an `approved:` block; only its owner can. You may draft a new promise with `status: draft`.\n"},{"id":"one_row_per_order","promise":"Each order appears exactly once in orders.","status":"draft","headline":"Draft, needs an owner","detail":"Drafted by promiseline scan. Nothing here counts until its owner approves it.","owner":"","because":"","approved":null,"approval_counts":false,"approval":{"counts":false,"reason":"","via":"","commit":null,"author_name":null,"author_email":null,"when":null,"review_url":null},"starts_at":"raw_orders","ends_at":"orders","deadline":null,"line":[{"uid":"seed.jaffle_shop.raw_orders","name":"raw_orders","kind":"seed","role":"start","state":"ok","checks":[],"note":null},{"uid":"model.jaffle_shop.stg_orders","name":"stg_orders","kind":"model","role":"step","state":"ok","checks":[1],"note":null},{"uid":"model.jaffle_shop.orders","name":"orders","kind":"model","role":"end","state":"ok","checks":[2,3],"note":null}],"side_steps":[],"broken_at":null,"unchecked_steps":[],"checks":[{"index":1,"at":"stg_orders","say":"Each order appears once.","check":null,"test":"unique_stg_orders_order_id","params":{},"state":"pass","failures":0,"last_ran":"2026-12-15T17:06:41.427687Z","reused":false,"note":null,"sql":null,"sql_path":null,"step_uid":"model.jaffle_shop.stg_orders","test_uid":"test.jaffle_shop.unique_stg_orders_order_id.e3b841c71a","message":null,"kind":"existing dbt test"},{"index":2,"at":"orders","say":"Each order appears exactly once.","check":null,"test":"unique_orders_order_id","params":{},"state":"pass","failures":0,"last_ran":"2026-12-15T17:06:41.587664Z","reused":false,"note":null,"sql":null,"sql_path":null,"step_uid":"model.jaffle_shop.orders","test_uid":"test.jaffle_shop.unique_orders_order_id.fed79b3a6e","message":null,"kind":"existing dbt test"},{"index":3,"at":"orders","say":"Every row has an order id.","check":null,"test":"not_null_orders_order_id","params":{},"state":"pass","failures":0,"last_ran":"2026-12-15T17:06:41.584497Z","reused":false,"note":null,"sql":null,"sql_path":null,"step_uid":"model.jaffle_shop.orders","test_uid":"test.jaffle_shop.not_null_orders_order_id.cf6c17daed","message":null,"kind":"existing dbt test"}],"for_ai":["Count orders with count(*) on orders only while this promise is kept."],"if_broken":{"level":"error","tell":null},"file":"one_row_per_order.yml","drafted_by":"promiseline scan","problems":[],"broken_uid":null,"approval_text":"Not approved yet.","late":null,"last_ran":"2026-12-15T17:06:41.587664Z","yaml":"# Drafted by `promiseline scan` on 2026-12-15 from what this project already has:\n#   the dbt test unique_orders_order_id.\n# Nothing here counts until its owner approves it. Edit the sentence, fill in `owner`\n# (the person who decides) and `because`, then the owner runs: promiseline approve one_row_per_order\npromise: Each order appears exactly once in orders.\nid: one_row_per_order\nstatus: draft               # draft, approved or retired\nowner: \"\"                   # the person who decides, not the person who codes\nbecause: \"\"                 # why this promise exists, in the owner's words\ndrafted_by: promiseline scan\n\nstarts_at: raw_orders       # where the data comes in\nends_at: orders             # the table or dashboard people rely on\n\nchecks:\n  - at: stg_orders\n    say: Each order appears once.\n    test: unique_stg_orders_order_id\n  - at: orders\n    say: Each order appears exactly once.\n    test: unique_orders_order_id\n  - at: orders\n    say: Every row has an order id.\n    test: not_null_orders_order_id\n\nif_broken:\n  level: error\n\nfor_ai:\n  - \"Count orders with count(*) on orders only while this promise is kept.\"\n","path":"promises/one_row_per_order.yml","gaps":["`owner` is empty: add the email of the person who decides (not the person who codes).","`because` is empty: the owner writes why this promise exists."],"context_for_ai":"# Promiseline context for `orders`\n\ndbt project `jaffle_shop`. Latest dbt run seen: 2026-12-15T17:06:41.605265Z.\n\nApproved promises that pass through `orders` (follow their rules for AI):\n\n1. \"Every payment shows up in the order totals finance reports.\" (payments_reach_order_totals) is BROKEN: Broken at orders.\n   Order totals add up to everything customers paid. This check failed (1 row returned).\n   `orders` is the table or dashboard people rely on.\n   Owner: finance@example.com. Approved by Dana Lee on 2026-12-15 (confirmed by their Git commit d14c328).\n   Because: Payments without a matching order were once dropped, and nobody noticed for weeks.\n   Line: raw_payments -> stg_payments -> orders [BROKEN HERE]\n   Check here: Order totals add up to everything customers paid. (fail)\n   Rules for AI:\n   - Quote order totals only while this promise is kept.\n   - Ask the owner before changing any step on this path.\n\n2. \"Every order belongs to a customer we know.\" (every_order_has_a_customer) is UNCHECKED: Unchecked: nobody checks stg_orders.\n   Every check that ran passed, but nothing checks stg_orders. Add a check there, or the promise can break there unseen.\n   `orders` is the table or dashboard people rely on.\n   Owner: sales@example.com. Approved by Mo Patel on 2026-12-15 (confirmed by their Git commit f49699a).\n   Because: Revenue per customer is how account managers are paid; orphan orders would pay nobody.\n   Line: raw_orders -> stg_orders [nobody checks this step] -> orders\n   Check here: Every order has a matching customer. (pass)\n   Rules for AI:\n   - Don't count orders without a customer as real orders.\n\n3. \"Every order has a known status, from placed to returned.\" (order_status_is_known) is KEPT: Kept.\n   `orders` is the table or dashboard people rely on.\n   Owner: ops@example.com. Approved by Ari Chen on 2026-12-15 (confirmed by their Git commit 2048522).\n   Because: Fulfilment reports group orders by status; an unknown status silently drops out of every count.\n   Line: raw_orders -> stg_orders -> orders\n   Check here: Every order in the final table has a status from the agreed list. (pass)\n   Rules for AI:\n   - Treat a status outside the agreed list as a data problem, not a new category.\n\nDrafts and unapproved promises here (not approved by their owner; don't rely on them):\n- \"Each order appears exactly once in orders.\" (one_row_per_order): Draft, needs an owner.\n\nRules: never mark a promise approved or write an `approved:` block; only its owner can. You may draft a new promise with `status: draft`.\n"}],"steps":[{"uid":"seed.jaffle_shop.raw_customers","name":"raw_customers","kind":"seed","path":"seeds/raw_customers.csv","folder":"seeds","depth":0,"description":"","owners":[],"tests":0,"parents":[],"children":["model.jaffle_shop.stg_customers"],"promises":["one_row_per_customer"],"checked_by":[],"unchecked_on":[],"queryable":true,"label":null,"url":null},{"uid":"seed.jaffle_shop.raw_orders","name":"raw_orders","kind":"seed","path":"seeds/raw_orders.csv","folder":"seeds","depth":0,"description":"","owners":[],"tests":0,"parents":[],"children":["model.jaffle_shop.stg_orders"],"promises":["every_order_has_a_customer","order_status_is_known","one_row_per_order"],"checked_by":[],"unchecked_on":[],"queryable":true,"label":null,"url":null},{"uid":"seed.jaffle_shop.raw_payments","name":"raw_payments","kind":"seed","path":"seeds/raw_payments.csv","folder":"seeds","depth":0,"description":"","owners":[],"tests":1,"parents":[],"children":["model.jaffle_shop.stg_payments"],"promises":["payments_reach_order_totals"],"checked_by":[],"unchecked_on":[],"queryable":true,"label":null,"url":null},{"uid":"model.jaffle_shop.stg_customers","name":"stg_customers","kind":"model","path":"models/staging/stg_customers.sql","folder":"models/staging","depth":1,"description":"","owners":[],"tests":2,"parents":["seed.jaffle_shop.raw_customers"],"children":["model.jaffle_shop.customers"],"promises":["one_row_per_customer"],"checked_by":["one_row_per_customer"],"unchecked_on":[],"queryable":true,"label":null,"url":null},{"uid":"model.jaffle_shop.stg_orders","name":"stg_orders","kind":"model","path":"models/staging/stg_orders.sql","folder":"models/staging","depth":1,"description":"","owners":[],"tests":3,"parents":["seed.jaffle_shop.raw_orders"],"children":["model.jaffle_shop.customers","model.jaffle_shop.orders"],"promises":["every_order_has_a_customer","order_status_is_known","one_row_per_order"],"checked_by":["order_status_is_known","one_row_per_order"],"unchecked_on":["every_order_has_a_customer"],"queryable":true,"label":null,"url":null},{"uid":"model.jaffle_shop.stg_payments","name":"stg_payments","kind":"model","path":"models/staging/stg_payments.sql","folder":"models/staging","depth":1,"description":"","owners":[],"tests":5,"parents":["seed.jaffle_shop.raw_payments"],"children":["model.jaffle_shop.customers","model.jaffle_shop.orders"],"promises":["payments_reach_order_totals"],"checked_by":["payments_reach_order_totals"],"unchecked_on":[],"queryable":true,"label":null,"url":null},{"uid":"model.jaffle_shop.customers","name":"customers","kind":"model","path":"models/customers.sql","folder":"models","depth":2,"description":"This table has basic information about a customer, as well as some derived facts based on a customer's orders","owners":[],"tests":2,"parents":["model.jaffle_shop.stg_customers","model.jaffle_shop.stg_orders","model.jaffle_shop.stg_payments"],"children":[],"promises":["one_row_per_customer"],"checked_by":["one_row_per_customer"],"unchecked_on":[],"queryable":true,"label":null,"url":null},{"uid":"model.jaffle_shop.orders","name":"orders","kind":"model","path":"models/orders.sql","folder":"models","depth":2,"description":"This table has basic information about orders, as well as some derived facts based on payments","owners":[],"tests":11,"parents":["model.jaffle_shop.stg_orders","model.jaffle_shop.stg_payments"],"children":[],"promises":["payments_reach_order_totals","every_order_has_a_customer","order_status_is_known","one_row_per_order"],"checked_by":["payments_reach_order_totals","every_order_has_a_customer","order_status_is_known","one_row_per_order"],"unchecked_on":[],"queryable":true,"label":null,"url":null}]}</script>
+<script>
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("promiseline-data").textContent || "null");
+  if (!D) { document.body.innerHTML = "<p style='padding:24px'>No data.</p>"; return; }
+
+  // ---------- helpers ----------
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = v;
+      else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (var i = 2; i < arguments.length; i++) add(el, arguments[i]);
+    return el;
+  }
+  function add(el, c) {
+    if (c === null || c === undefined || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { add(el, x); }); return; }
+    el.appendChild(typeof c === "string" || typeof c === "number" ? document.createTextNode(String(c)) : c);
+  }
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : (many || one + "s")); }
+  function fmtTime(iso) {
+    if (!iso) return "never";
+    var d = new Date(iso);
+    if (isNaN(d)) return iso;
+    var now = new Date();
+    var opts = { hour: "2-digit", minute: "2-digit" };
+    var sameDay = d.toDateString() === now.toDateString();
+    return (sameDay ? "today " : d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + ", ") + d.toLocaleTimeString(undefined, opts);
+  }
+  function ago(iso) {
+    if (!iso) return "";
+    var s = (Date.now() - new Date(iso).getTime()) / 1000;
+    if (!isFinite(s)) return "";
+    if (s < 90) return "just now";
+    if (s < 3600) return Math.round(s / 60) + " min ago";
+    if (s < 86400 * 2) return Math.round(s / 3600) + " h ago";
+    return Math.round(s / 86400) + " days ago";
+  }
+  var STEP = {}; D.steps.forEach(function (s) { STEP[s.uid] = s; });
+  var PROMISE = {}; D.promises.forEach(function (p) { PROMISE[p.id] = p; });
+  var COUNTED = { kept: 1, broken: 1, late: 1, unchecked: 1 };
+
+  // ---------- theme ----------
+  var root = document.documentElement, themeBtn = document.getElementById("theme");
+  var THEMES = ["auto", "light", "dark"], LABEL = { auto: "follows your system", light: "light", dark: "dark" };
+  function setTheme(t) { root.setAttribute("data-theme", t); themeBtn.setAttribute("aria-label", "Theme: " + LABEL[t]); themeBtn.title = "Theme: " + LABEL[t]; try { localStorage.setItem("promiseline-theme", t); } catch (e) {} }
+  try { var saved = localStorage.getItem("promiseline-theme"); if (THEMES.indexOf(saved) >= 0) setTheme(saved); } catch (e) {}
+  themeBtn.addEventListener("click", function () { setTheme(THEMES[(THEMES.indexOf(root.getAttribute("data-theme")) + 1) % 3]); });
+
+  // ---------- header, values, run info ----------
+  document.getElementById("proj").textContent = "· " + D.project.name;
+  document.title = "Promiseline · " + D.project.name;
+  var S = D.summary;
+  var valuesEl = document.getElementById("values");
+  function valueBtn(n, small, label, extra, onclick) {
+    return h("button", { type: "button", class: "value", onclick: onclick },
+      h("span", { class: "n" }, String(n), small ? h("small", null, " " + small) : null),
+      h("span", { class: "l" }, h("span", { class: "how" }, label), extra || null));
+  }
+  valuesEl.appendChild(valueBtn(S.kept, S.counted ? "of " + S.counted : "", (S.counted === 1 ? "promise" : "promises") + " kept", null, explainKept));
+  valuesEl.appendChild(valueBtn(S.caught.length, "", [(S.caught.length === 1 ? "problem" : "problems") + " caught", h("span", { class: "long" }, " before a wrong number was reported")], h("span", { class: "tag" }, "estimate"), explainCaught));
+  valuesEl.appendChild(valueBtn(S.unchecked_steps.length, "", S.unchecked_steps.length === 1 ? "step nobody checks" : "steps nobody checks", null, explainUnchecked));
+
+  var runinfo = document.getElementById("runinfo");
+  if (D.run.generated_at) {
+    add(runinfo, [h("span", null, "Latest dbt run " + fmtTime(D.run.generated_at) + " (" + ago(D.run.generated_at) + ")"),
+      D.run.other_tests ? h("span", null, "Your other dbt tests in that run: " + D.run.other_tests.passed + " passed, " + D.run.other_tests.failed + " failed") : null,
+      h("span", null, D.project.models + " models · dbt " + (D.project.dbt_version || "?"))]);
+  } else {
+    add(runinfo, h("span", null, "No dbt run seen yet. Run dbt build, then promiseline again, to check the promises."));
+  }
+
+  // ---------- the line ----------
+  function segStyle(state) {
+    if (state === "unchecked" || state === "not_run") return "dashed";
+    if (state === "broken") return "cut";
+    if (state === "after_break") return "faded";
+    return "solid";
+  }
+  function stepNote(n, p) {
+    if (n.state === "broken") return "broken here";
+    if (n.state === "unchecked") return "nobody checks this";
+    if (n.state === "not_run") return "check hasn't run";
+    if (n.state === "after_break") return "after the break";
+    if (n.role === "start") return "where it comes in";
+    if (n.kind === "exposure") return "the number people see";
+    if (n.checks && n.checks.length) return plural(n.checks.length, "check");
+    if (n.state === "uncheckable") return "can't be checked";
+    return n.kind;
+  }
+  function renderLine(p) {
+    var nodes = p.line.slice();
+    if (!nodes.length) return null;
+    // collapse long runs of quiet steps so long lines stay readable
+    var items = [];
+    var maxQuiet = 3;
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      var quiet = n.role === "step" && n.state === "ok";
+      if (quiet && nodes.length > 7) {
+        var j = i; while (j < nodes.length && nodes[j].role === "step" && nodes[j].state === "ok") j++;
+        if (j - i > maxQuiet) { items.push({ collapsed: nodes.slice(i, j) }); i = j - 1; continue; }
+      }
+      items.push(n);
+    }
+    var ol = h("ol", { class: "line", "aria-label": "The promise's line: " + p.line.map(function (n) { return n.name + " (" + stepNote(n, p) + ")"; }).join(", then ") });
+    items.forEach(function (n, idx) {
+      var next = items[idx + 1];
+      var stateIn = n.collapsed ? "ok" : n.state;
+      var nextState = next ? (next.collapsed ? "ok" : next.state) : null;
+      var li = h("li", {
+        class: "node" + (n.collapsed ? " collapsed" : "") + (items.length === 1 ? " only" : ""),
+        "data-state": n.collapsed ? "ok" : n.state,
+        "data-role": n.collapsed ? "step" : n.role,
+        "data-in": idx === 0 ? null : segStyle(stateIn),
+        "data-out": next ? segStyle(nextState) : null
+      });
+      if (n.collapsed) {
+        var names = n.collapsed.map(function (x) { return x.name; });
+        li.appendChild(h("button", { type: "button", class: "stop", "aria-label": names.length + " more checked steps: " + names.join(", "), onclick: function () {
+          var pos = p.line.indexOf(n.collapsed[0]);
+          var expanded = renderLineFull(p);
+          ol.parentNode.replaceChild(expanded, ol);
+        } }, h("span", { class: "track" }, h("span", { class: "mark" }, "+" + names.length)), h("span", { class: "nm" }, names.length + " steps"), h("span", { class: "nt" }, "all checked · show")));
+      } else {
+        li.appendChild(stepButton(n, p));
+      }
+      ol.appendChild(li);
+    });
+    return ol;
+  }
+  function renderLineFull(p) { var saved = p.line; var ol = h("ol", { class: "line" }); p.line.forEach(function (n, idx) {
+      var next = p.line[idx + 1];
+      var li = h("li", { class: "node", "data-state": n.state, "data-role": n.role, "data-in": idx === 0 ? null : segStyle(n.state), "data-out": next ? segStyle(next.state) : null });
+      li.appendChild(stepButton(n, p)); ol.appendChild(li); }); return ol; }
+  function stepButton(n, p) {
+    var btn = h("button", { type: "button", class: "stop", "data-step": n.uid, "data-promise": p ? p.id : "", "aria-haspopup": "menu",
+      "aria-label": n.name + ": " + stepNote(n, p) + ". Open the menu for this step." },
+      h("span", { class: "track" }, n.state === "broken" && n.role !== "start" ? h("span", { class: "cut-tick", "aria-hidden": "true" }) : null, h("span", { class: "mark", "aria-hidden": "true" })),
+      h("span", { class: "nm" }, n.name),
+      h("span", { class: "nt" }, (n.state === "broken" ? "✕ " : n.state === "unchecked" || n.state === "not_run" ? "┆ " : "") + stepNote(n, p)));
+    return btn;
+  }
+  function legend() {
+    return h("div", { class: "legend", "aria-hidden": "true" },
+      h("span", null, h("i"), "checked"), h("span", null, h("i", { class: "d" }), "nobody checks"), h("span", null, h("i", { class: "x" }), "broken here"),
+      h("span", null, "Right-click or long-press a step for more"));
+  }
+
+  // ---------- promise cards ----------
+  var SYM = { kept: "✓", broken: "✕", late: "◷", unchecked: "┆", draft: "○", unapproved: "!", invalid: "?", retired: "–" };
+  function eyebrow(p) {
+    var words = { kept: "Kept", broken: p.headline, late: "Late", unchecked: p.headline, draft: p.headline, unapproved: "Not approved by a person yet", invalid: "Can't be checked", retired: "Retired" };
+    return h("div", { class: "eyebrow" }, h("span", { "aria-hidden": "true" }, SYM[p.status] || "·"), words[p.status] || p.headline);
+  }
+  function checkState(c) {
+    var m = { pass: ["✓", "Passed"], fail: ["✕", "Failed"], error: ["✕", "Couldn't run"], warn: ["!", "Warned"], not_run: ["┆", "Hasn't run yet"], not_in_project: ["┆", "Not in the project yet"], stale: ["┆", "Out of date"], cant_check: ["?", "Can't be generated"] };
+    return m[c.state] || ["·", c.state];
+  }
+  function checksList(p) {
+    var ul = h("ul", { class: "checks" });
+    p.checks.forEach(function (c) {
+      var st = checkState(c);
+      var bad = c.state === "fail" || c.state === "error" || (c.state === "warn" && c.failures);
+      var sub = [];
+      sub.push("At " + c.at);
+      if (c.state === "fail" && c.failures) sub.push(plural(c.failures, "row") + " returned");
+      if (c.last_ran) sub.push("last actually ran " + fmtTime(c.last_ran) + (c.reused ? " (the latest run reused it)" : ""));
+      if (c.note && c.state !== "pass") sub.push(c.note);
+      ul.appendChild(h("li", { class: bad ? "bad" : "" },
+        h("span", { class: "s", title: st[1], "aria-label": st[1] }, st[0]),
+        h("span", { class: "say" }, c.say),
+        h("span", { class: "sub" }, st[1] + " · " + sub.join(" · "))));
+    });
+    return ul;
+  }
+  function factsRow(p) {
+    var facts = h("div", { class: "facts" });
+    facts.appendChild(h("span", null, "Owner ", h("b", null, p.owner || "not set")));
+    if (p.approval_counts) facts.appendChild(h("span", { class: "verified" }, p.approval_text));
+    else if (p.status === "unapproved") facts.appendChild(h("span", null, "File says approved; it doesn't count"));
+    if (p.deadline) facts.appendChild(h("span", null, "Due by " + p.deadline));
+    if (p.last_ran && COUNTED[p.status]) facts.appendChild(h("span", null, "Checked " + fmtTime(p.last_ran)));
+    return facts;
+  }
+  function moreSection(title, body, open) {
+    var d = h("details", { class: "more" }, h("summary", null, title), h("div", { class: "inner" }, body));
+    if (open) d.open = true;
+    return d;
+  }
+  function codeSection(p) {
+    var parts = [h("div", { class: "codelabel" }, p.path), h("pre", { class: "code" }, h("code", null, p.yaml))];
+    p.checks.forEach(function (c) {
+      if (c.sql) parts.push(h("div", { class: "codelabel" }, (c.sql_path || "") + (p.approval_counts ? "" : " (written once the owner approves)")), h("pre", { class: "code" }, h("code", null, c.sql)));
+      else if (c.test) parts.push(h("div", { class: "codelabel" }, "Check " + c.index + " uses the existing dbt test " + c.test + "."));
+    });
+    return parts;
+  }
+  function howToApprove(p) {
+    var owner = p.owner || "the owner (set `owner:` first)";
+    return h("div", { class: "howto" },
+      h("strong", null, "How it gets approved"),
+      h("ol", null,
+        h("li", null, "Someone edits the sentence until it says exactly what " + owner + " means, and fills in why."),
+        h("li", null, "On a computer, " + owner + " runs ", h("code", null, "promiseline approve " + p.id), " in the project. It records who, when and why in their own Git commit."),
+        h("li", null, "On a phone, " + owner + " can approve the pull request that adds this file instead (the GitHub app works). Nothing an AI agent writes counts as approval.")));
+  }
+  function card(p) {
+    var big = p.status === "broken" || p.status === "late";
+    var mid = p.status === "unchecked" || p.status === "unapproved";
+    var el = h("article", { class: "card " + p.status + (big ? " big" : ""), id: "promise-" + p.id, "data-id": p.id });
+    var main = h("span", { class: "hmain" },
+      big || mid ? eyebrow(p) : null,
+      h("span", { class: "sentence" }, p.promise),
+      big || mid ? h("span", { class: "detail" }, p.detail) : null);
+    var head = h(big ? "div" : "button", big ? { class: "card-head" } : { type: "button", class: "card-head", "aria-expanded": mid ? "true" : "false" },
+      big ? null : h("span", { class: "sym", "aria-hidden": "true" }, mid ? "" : SYM[p.status]),
+      main,
+      big || mid ? null : h("span", { class: "meta" }, metaText(p)));
+    if (!big) head.addEventListener("click", function () { head.setAttribute("aria-expanded", head.getAttribute("aria-expanded") === "true" ? "false" : "true"); });
+    el.appendChild(head);
+    var body = h("div", { class: "card-body" });
+    if (!big && !mid && p.detail) body.appendChild(h("p", { class: "detail", style: "margin:2px 0 6px" }, p.detail));
+    var line = renderLine(p);
+    if (line) body.appendChild(h("div", { class: "line-wrap" }, line));
+    if (p.side_steps && p.side_steps.length) {
+      var side = h("p", { class: "side" }, "Also on this path: ");
+      p.side_steps.forEach(function (s, i) {
+        if (i) side.appendChild(document.createTextNode(", "));
+        side.appendChild(h("button", { type: "button", "data-step": s.uid, "data-promise": p.id, class: s.state === "unchecked" ? "unchecked-side" : "" }, s.name + (s.state === "unchecked" ? " (nobody checks it)" : "")));
+      });
+      body.appendChild(side);
+    }
+    body.appendChild(factsRow(p));
+    if (p.status === "draft" || p.status === "unapproved") {
+      body.appendChild(howToApprove(p));
+      if (p.gaps && p.gaps.length) body.appendChild(h("ul", { class: "gaps" }, p.gaps.map(function (g) { return h("li", null, g); })));
+    }
+    if (p.problems && p.problems.length) body.appendChild(h("ul", { class: "gaps" }, p.problems.map(function (g) { return h("li", null, g); })));
+    if (p.because) body.appendChild(moreSection("Why this promise exists", h("p", { style: "margin:0" }, p.because), big));
+    body.appendChild(moreSection("Checks (" + p.checks.length + ")", checksList(p), big));
+    if (p.for_ai && p.for_ai.length) body.appendChild(moreSection("Rules for AI agents", h("ul", { class: "rules" }, p.for_ai.map(function (r) { return h("li", null, r); }))));
+    body.appendChild(moreSection("Code", codeSection(p)));
+    el.appendChild(body);
+    return el;
+  }
+  function metaText(p) {
+    if (p.status === "kept") return "Kept" + (p.last_ran ? " · checked " + fmtTime(p.last_ran) : "");
+    if (p.status === "draft") return p.owner ? "Waiting for " + p.owner : "Needs an owner";
+    if (p.status === "retired") return "Retired";
+    if (p.status === "invalid") return "Can't be checked";
+    return "";
+  }
+
+  function renderPromises() {
+    var v = document.getElementById("view-promises");
+    v.textContent = "";
+    if (!D.promises.length) {
+      v.appendChild(h("div", { class: "empty" }, "No promises yet. Run ", h("code", null, "promiseline scan"), " to draft up to five from what this project already has."));
+      return;
+    }
+    var groups = [
+      ["Needs attention", function (p) { return p.status === "broken" || p.status === "late" || p.status === "unchecked"; }],
+      ["Kept", function (p) { return p.status === "kept"; }],
+      ["Not approved by a person", function (p) { return p.status === "unapproved"; }],
+      ["Waiting for approval", function (p) { return p.status === "draft"; }],
+      ["Can't be checked", function (p) { return p.status === "invalid"; }],
+      ["Retired", function (p) { return p.status === "retired"; }]
+    ];
+    groups.forEach(function (g) {
+      var items = D.promises.filter(g[1]);
+      if (!items.length) return;
+      v.appendChild(h("h2", { class: "section" }, g[0], h("span", { class: "count" }, String(items.length))));
+      items.forEach(function (p) { v.appendChild(card(p)); });
+      if (g[0] === "Needs attention") v.appendChild(legend());
+    });
+  }
+
+  // ---------- all steps view ----------
+  var stepFilter = "all", stepQuery = "", stepLimit = 200;
+  function stepStatus(s) {
+    for (var i = 0; i < D.promises.length; i++) { var p = D.promises[i]; if (p.broken_uid === s.uid && COUNTED[p.status]) return ["broken", "✕", "Broken here: " + p.id]; }
+    if (s.unchecked_on.length) return ["unchecked", "┆", "Nobody checks it (" + s.unchecked_on.join(", ") + ")"];
+    if (s.checked_by.length) return ["checked", "✓", "Checked by " + s.checked_by.join(", ")];
+    if (s.promises.length) return ["on", "·", "On " + s.promises.join(", ")];
+    return ["none", "", ""];
+  }
+  function renderSteps() {
+    var v = document.getElementById("view-steps");
+    v.textContent = "";
+    var search = h("input", { class: "search", type: "search", placeholder: "Find a step (" + D.steps.length + ")", "aria-label": "Find a step", value: stepQuery });
+    search.addEventListener("input", function () { stepQuery = search.value; stepLimit = 200; drawRows(); });
+    var filters = h("div", { class: "filters", role: "group", "aria-label": "Show" });
+    [["all", "All steps"], ["line", "On a promise's line"], ["unchecked", "Nobody checks"], ["untested", "No dbt tests"]].forEach(function (f) {
+      filters.appendChild(h("button", { type: "button", "aria-pressed": stepFilter === f[0] ? "true" : "false", onclick: function () { stepFilter = f[0]; stepLimit = 200; renderSteps(); } }, f[1]));
+    });
+    v.appendChild(h("div", { class: "toolbar" }, search, filters));
+    var shown = h("p", { class: "shown", "aria-live": "polite" });
+    v.appendChild(shown);
+    var rows = h("div", { class: "rows", role: "list" });
+    v.appendChild(rows);
+    var more = h("button", { type: "button", class: "more-btn", hidden: true, onclick: function () { stepLimit += 400; drawRows(); } }, "Show more");
+    v.appendChild(more);
+    function drawRows() {
+      var q = stepQuery.trim().toLowerCase();
+      var list = D.steps.filter(function (s) {
+        if (stepFilter === "line" && !s.promises.length) return false;
+        if (stepFilter === "unchecked" && !s.unchecked_on.length) return false;
+        if (stepFilter === "untested" && (s.tests || s.kind === "exposure")) return false;
+        if (q && (s.name + " " + s.folder + " " + s.kind).toLowerCase().indexOf(q) < 0) return false;
+        return true;
+      });
+      rows.textContent = "";
+      rows.appendChild(h("div", { class: "rowhead", "aria-hidden": "true" }, h("span"), h("span", null, "Step"), h("span", { class: "rf" }, "Folder"), h("span", { class: "rt" }, "dbt tests"), h("span", { class: "rp" }, "Promises")));
+      var frag = document.createDocumentFragment();
+      list.slice(0, stepLimit).forEach(function (s) {
+        var st = stepStatus(s);
+        frag.appendChild(h("button", { type: "button", class: "row", role: "listitem", "data-step": s.uid, "aria-haspopup": "menu", title: st[2] || null },
+          h("span", { class: "st-" + st[0], "aria-label": st[2] || null }, st[1]),
+          h("span", { class: "rn", "data-sub": s.kind + (s.folder ? " · " + s.folder : "") + (st[2] ? " · " + st[2] : "") }, s.name, h("span", { class: "rk" }, s.kind)),
+          h("span", { class: "rf" }, s.folder || "—"),
+          h("span", { class: "rt" }, s.kind === "exposure" ? "—" : String(s.tests)),
+          h("span", { class: "rp" + (st[0] === "unchecked" ? " st-unchecked" : st[0] === "broken" ? " st-broken" : "") }, st[2] || "")));
+      });
+      rows.appendChild(frag);
+      shown.textContent = "Showing " + Math.min(stepLimit, list.length) + " of " + list.length + (list.length !== D.steps.length ? " matching" : "") + " steps, in the order data flows (sources first).";
+      more.hidden = list.length <= stepLimit;
+    }
+    drawRows();
+  }
+
+  // ---------- views ----------
+  var tabP = document.getElementById("tab-promises"), tabS = document.getElementById("tab-steps");
+  function show(view) {
+    var steps = view === "steps";
+    document.getElementById("view-promises").hidden = steps;
+    document.getElementById("view-steps").hidden = !steps;
+    tabP.setAttribute("aria-pressed", steps ? "false" : "true");
+    tabS.setAttribute("aria-pressed", steps ? "true" : "false");
+    if (steps) renderSteps();
+    try { history.replaceState(null, "", steps ? "#steps" : "#"); } catch (e) {}
+  }
+  tabP.addEventListener("click", function () { show("promises"); });
+  tabS.addEventListener("click", function () { show("steps"); });
+
+  // ---------- menu (right-click / long-press / keyboard) ----------
+  var menu = document.getElementById("menu"), scrim = document.getElementById("scrim");
+  var panel = document.getElementById("panel"), panelTitle = document.getElementById("panel-title"), panelBody = document.getElementById("panel-body");
+  var lastTrigger = null, suppressClick = false;
+  function openMenu(uid, pid, x, y, trigger) {
+    var s = STEP[uid]; if (!s) return;
+    lastTrigger = trigger || null;
+    menu.textContent = "";
+    menu.appendChild(h("div", { class: "mh" }, s.name));
+    [["What breaks if I change this?", whatBreaks], ["Who owns this?", whoOwns], ["Why does this rule exist?", whyRule], ["Copy context for AI", copyContext]].forEach(function (it) {
+      menu.appendChild(h("button", { type: "button", role: "menuitem", onclick: function () { closeMenu(true); it[1](uid, pid); } }, it[0]));
+    });
+    menu.setAttribute("data-open", "true");
+    var r = menu.getBoundingClientRect();
+    var left = Math.min(Math.max(8, x), window.innerWidth - r.width - 8), top = Math.min(Math.max(8, y), window.innerHeight - r.height - 8);
+    menu.style.left = left + "px"; menu.style.top = top + "px";
+    if (window.matchMedia("(max-width: 640px)").matches) scrim.setAttribute("data-open", "true");
+    var first = menu.querySelector("button"); if (first) first.focus();
+  }
+  function closeMenu(keepScrim) {
+    menu.setAttribute("data-open", "false");
+    if (!keepScrim || !window.matchMedia("(max-width: 640px)").matches) scrim.setAttribute("data-open", panel.getAttribute("data-open") === "true" && window.matchMedia("(max-width: 640px)").matches ? "true" : "false");
+  }
+  menu.addEventListener("keydown", function (e) {
+    var items = Array.prototype.slice.call(menu.querySelectorAll("button")), i = items.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    else if (e.key === "Escape") { closeMenu(); if (lastTrigger) lastTrigger.focus(); }
+    else if (e.key === "Tab") { closeMenu(); }
+  });
+  function target(e) { var t = e.target.closest ? e.target.closest("[data-step]") : null; return t; }
+  document.addEventListener("contextmenu", function (e) {
+    var t = target(e); if (!t) return;
+    e.preventDefault();
+    openMenu(t.getAttribute("data-step"), t.getAttribute("data-promise"), e.clientX, e.clientY, t);
+  });
+  document.addEventListener("click", function (e) {
+    if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); return; }
+    if (menu.getAttribute("data-open") === "true" && !menu.contains(e.target)) { closeMenu(); }
+    var t = target(e);
+    if (t && !menu.contains(e.target)) {
+      var r = t.getBoundingClientRect();
+      openMenu(t.getAttribute("data-step"), t.getAttribute("data-promise"), r.left + 8, r.bottom + 4, t);
+      e.stopPropagation();
+    }
+  }, true);
+  var pressTimer = null, pressStart = null;
+  document.addEventListener("pointerdown", function (e) {
+    if (e.pointerType !== "touch") return;
+    var t = target(e); if (!t) return;
+    pressStart = { x: e.clientX, y: e.clientY };
+    pressTimer = setTimeout(function () { pressTimer = null; suppressClick = true; openMenu(t.getAttribute("data-step"), t.getAttribute("data-promise"), pressStart.x, pressStart.y, t); if (navigator.vibrate) try { navigator.vibrate(10); } catch (x) {} }, 480);
+  });
+  function cancelPress(e) { if (pressTimer && (!pressStart || !e || e.type !== "pointermove" || Math.abs(e.clientX - pressStart.x) + Math.abs(e.clientY - pressStart.y) > 12)) { clearTimeout(pressTimer); pressTimer = null; } }
+  ["pointerup", "pointercancel", "pointermove"].forEach(function (ev) { document.addEventListener(ev, cancelPress); });
+  scrim.addEventListener("click", function () { closeMenu(); closePanel(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { if (menu.getAttribute("data-open") === "true") closeMenu(); else closePanel(); }
+    if (e.key === "/" && !document.getElementById("view-steps").hidden && document.activeElement.tagName !== "INPUT") { var s = document.querySelector(".search"); if (s) { e.preventDefault(); s.focus(); } }
+  });
+
+  // ---------- panel ----------
+  function openPanel(title, sub, body) {
+    panelTitle.textContent = "";
+    add(panelTitle, [title, sub ? h("span", { class: "k" }, sub) : null]);
+    panelBody.textContent = "";
+    add(panelBody, body);
+    panel.setAttribute("data-open", "true");
+    if (window.matchMedia("(max-width: 640px)").matches) scrim.setAttribute("data-open", "true");
+    document.getElementById("panel-close").focus();
+  }
+  function closePanel() {
+    if (panel.getAttribute("data-open") !== "true") return;
+    panel.setAttribute("data-open", "false"); scrim.setAttribute("data-open", "false");
+    if (lastTrigger && document.body.contains(lastTrigger)) lastTrigger.focus();
+  }
+  document.getElementById("panel-close").addEventListener("click", closePanel);
+
+  function promisesThrough(uid) {
+    return D.promises.filter(function (p) { return p.status !== "retired" && (p.line.some(function (n) { return n.uid === uid; }) || (p.side_steps || []).some(function (n) { return n.uid === uid; })); });
+  }
+  function downstream(uid) {
+    var seen = {}, out = [], queue = [uid];
+    while (queue.length) { var cur = queue.shift(); (STEP[cur] ? STEP[cur].children : []).forEach(function (c) { if (!seen[c]) { seen[c] = 1; out.push(c); queue.push(c); } }); }
+    return out;
+  }
+  function statusChip(p) { return h("span", { class: "chip " + (p.status === "broken" ? "broken" : p.status === "unchecked" ? "unchecked" : "") }, (SYM[p.status] || "") + " " + (COUNTED[p.status] ? p.status : p.status === "draft" ? "draft" : "not approved")); }
+  function promiseLink(p) {
+    return h("li", null, statusChip(p), " ", h("a", { href: "#promise-" + p.id, onclick: function () { closePanel(); show("promises"); } }, p.promise), p.owner ? h("span", { style: "color:var(--muted)" }, " · " + p.owner) : null);
+  }
+  function whatBreaks(uid) {
+    var s = STEP[uid], down = downstream(uid), downSet = {};
+    down.forEach(function (d) { downSet[d] = 1; });
+    var affected = D.promises.filter(function (p) {
+      if (p.status === "retired" || !p.line.length) return false;
+      if (p.line.some(function (n) { return n.uid === uid; }) || (p.side_steps || []).some(function (n) { return n.uid === uid; })) return true;
+      return !!downSet[p.line[0].uid];
+    });
+    var dashboards = down.filter(function (d) { return STEP[d] && STEP[d].kind === "exposure"; });
+    var body = [];
+    body.push(h("p", null, affected.length ? plural(affected.length, "promise") + (affected.length === 1 ? " depends" : " depend") + " on " + s.name + ". A change to it can break " + (affected.length === 1 ? "it" : "them") + ":" : "No promise depends on " + s.name + "."));
+    if (affected.length) body.push(h("ul", null, affected.map(promiseLink)));
+    if (dashboards.length) { body.push(h("p", null, plural(dashboards.length, "dashboard or report", "dashboards and reports") + " read from it:")); body.push(h("ul", null, dashboards.map(function (d) { return h("li", null, STEP[d].label || STEP[d].name); }))); }
+    body.push(h("p", null, down.length ? plural(down.length, "step") + " are built from it, directly or further down:" : "Nothing else in the project is built from it."));
+    if (down.length) {
+      var shown = down.slice(0, 40).map(function (d) { return h("li", null, h("code", null, STEP[d].name)); });
+      if (down.length > 40) shown.push(h("li", null, "and " + (down.length - 40) + " more"));
+      body.push(h("ul", null, shown));
+    }
+    body.push(h("p", { style: "color:var(--muted);font-size:13px" }, "Worked out from dbt's manifest: every step that depends on this one, and every promise whose line passes through it or starts below it."));
+    openPanel("What breaks if I change this?", s.name, body);
+  }
+  function whoOwns(uid) {
+    var s = STEP[uid], ps = promisesThrough(uid), body = [];
+    var owners = {};
+    ps.forEach(function (p) { if (p.owner) (owners[p.owner] = owners[p.owner] || []).push(p); });
+    var names = Object.keys(owners);
+    if (names.length) {
+      body.push(h("p", null, "The people who decide what this step must do:"));
+      body.push(h("ul", null, names.map(function (o) { return h("li", null, h("b", null, o), " owns ", owners[o].map(function (p, i) { return [i ? "; " : "", "“" + p.promise + "”"]; })); })));
+    } else body.push(h("p", null, "No promise through " + s.name + " has an owner."));
+    if (s.owners && s.owners.length) { body.push(h("p", null, "Recorded in dbt (meta, group or exposure owner):")); body.push(h("ul", null, s.owners.map(function (o) { return h("li", null, o); }))); }
+    else body.push(h("p", { style: "color:var(--muted)" }, "dbt records no owner for this step. You can add one with a group or meta.owner in dbt."));
+    openPanel("Who owns this?", s.name, body);
+  }
+  function whyRule(uid, pid) {
+    var s = STEP[uid], ps = pid && PROMISE[pid] ? [PROMISE[pid]] : promisesThrough(uid), body = [];
+    if (!ps.length) body.push(h("p", null, "No promise passes through " + s.name + ", so no rule here comes from Promiseline."));
+    ps.forEach(function (p) {
+      body.push(h("p", null, h("b", null, "“" + p.promise + "”")));
+      body.push(h("p", null, p.because ? "Because: " + p.because : "Nobody has written why yet. The owner writes this when approving."));
+      body.push(h("p", { style: "color:var(--muted)" }, p.approval_text));
+      var here = p.checks.filter(function (c) { return c.step_uid === uid; });
+      if (here.length) body.push(h("ul", null, here.map(function (c) { return h("li", null, "Here, it checks: " + c.say); })));
+      else body.push(h("p", { style: "color:var(--unchecked)" }, "┆ This promise has no check at " + s.name + "."));
+    });
+    openPanel("Why does this rule exist?", s.name, body);
+  }
+  function contextText(uid) {
+    var s = STEP[uid], ps = promisesThrough(uid);
+    var approved = ps.filter(function (p) { return COUNTED[p.status]; }), others = ps.filter(function (p) { return !COUNTED[p.status]; });
+    var L = ["# Promiseline context for `" + s.name + "`", "", "dbt project `" + D.project.name + "`. Latest dbt run seen: " + (D.run.generated_at || "none yet") + ".", ""];
+    if (!approved.length) L.push("No approved promise passes through `" + s.name + "`.");
+    else {
+      L.push("Approved promises that pass through `" + s.name + "` (follow their rules for AI):", "");
+      approved.forEach(function (p, i) {
+        L.push((i + 1) + ". \"" + p.promise + "\" (" + p.id + ") is " + p.status.toUpperCase() + ": " + p.headline + ".");
+        if (p.status !== "kept") L.push("   " + p.detail);
+        L.push("   Owner: " + p.owner + ". " + p.approval_text);
+        if (p.because) L.push("   Because: " + p.because);
+        L.push("   Line: " + p.line.map(function (n) { return n.name + (n.state === "broken" ? " [BROKEN HERE]" : n.state === "unchecked" ? " [nobody checks this step]" : ""); }).join(" -> "));
+        p.checks.filter(function (c) { return c.step_uid === uid; }).forEach(function (c) { L.push("   Check here: " + c.say + " (" + c.state + ")"); });
+        if (p.for_ai && p.for_ai.length) { L.push("   Rules for AI:"); p.for_ai.forEach(function (r) { L.push("   - " + r); }); }
+        L.push("");
+      });
+    }
+    if (others.length) { L.push("Drafts and unapproved promises here (not approved by their owner; don't rely on them):"); others.forEach(function (p) { L.push("- \"" + p.promise + "\" (" + p.id + "): " + p.headline + "."); }); L.push(""); }
+    L.push("Rules: never mark a promise approved or write an `approved:` block; only its owner can. You may draft a new promise with `status: draft`.");
+    return L.join("\n") + "\n";
+  }
+  function copyContext(uid) {
+    var text = contextText(uid), s = STEP[uid];
+    var ta = h("textarea", { readonly: true, "aria-label": "Context for AI" }); ta.value = text;
+    function done(ok) { toast(ok ? "Copied context for " + s.name : "Select the text and copy it"); }
+    openPanel("Copy context for AI", s.name, [h("p", null, "Paste this into your AI agent before it changes " + s.name + " or answers a question from it. The same text comes from ", h("code", null, "promiseline context " + s.name), " and the MCP server."), ta]);
+    try {
+      if (navigator.clipboard && window.isSecureContext !== false) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { ta.select(); done(document.execCommand && document.execCommand("copy")); });
+      else { ta.select(); done(document.execCommand && document.execCommand("copy")); }
+    } catch (e) { ta.select(); done(false); }
+  }
+  var toastEl = document.getElementById("toast"), toastTimer = null;
+  function toast(msg) { toastEl.textContent = msg; toastEl.setAttribute("data-open", "true"); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.setAttribute("data-open", "false"); }, 2200); }
+
+  // ---------- explain the numbers ----------
+  function explainKept() {
+    var body = [h("p", null, "Counted " + plural(S.counted, "approved promise") + " whose approval was made by its owner, in their own Git commit or pull request review. " + plural(S.kept, "is", "are").replace(/^\d+ /, S.kept + " ") + " kept: every check passed and every step after the start has a check.")];
+    var by = S.by_status;
+    [["kept", "Kept"], ["broken", "Broken"], ["late", "Late"], ["unchecked", "Unchecked"]].forEach(function (k) {
+      if (!by[k[0]].length) return;
+      body.push(h("p", null, h("b", null, k[1] + " (" + by[k[0]].length + ")")));
+      body.push(h("ul", null, by[k[0]].map(function (id) { var p = PROMISE[id]; return h("li", null, p.promise, h("span", { style: "color:var(--muted)" }, " · " + p.headline)); })));
+    });
+    if (S.not_counted.length) {
+      body.push(h("p", null, h("b", null, "Not counted (" + S.not_counted.length + ")"), ": drafts and promises not approved by a person don't count until their owner approves them."));
+      body.push(h("ul", null, S.not_counted.map(function (x) { return h("li", null, PROMISE[x.id].promise, h("span", { style: "color:var(--muted)" }, " · " + x.headline)); })));
+    }
+    openPanel("How “promises kept” is worked out", null, body);
+  }
+  function explainCaught() {
+    var body = [
+      h("p", null, "Each time a check on an approved promise failed in a dbt run, Promiseline counts one problem caught, once per promise per run."),
+      h("p", null, "Runs seen on this machine: " + D.run.runs_seen + (D.run.first_run ? ", since " + fmtTime(D.run.first_run) : "") + "."),
+      h("p", null, h("b", null, "This is an estimate. "), "Promiseline can't see whether anyone looked at a wrong number before it was fixed. It only knows a check failed before the run finished, so dbt could stop what depends on it.")
+    ];
+    if (S.caught.length) body.push(h("ul", null, S.caught.map(function (c) { var p = PROMISE[c.promise]; return h("li", null, (p ? p.promise : c.promise), h("span", { style: "color:var(--muted)" }, " · run " + fmtTime(c.run) + " · " + plural(c.checks, "check") + " failed")); })));
+    else body.push(h("p", { style: "color:var(--muted)" }, "No problems caught yet."));
+    openPanel("How “problems caught” is worked out", null, body);
+  }
+  function explainUnchecked() {
+    var body = [h("p", null, "A step counts when it's on an approved promise's line, after the start, and none of that promise's checks look at it. Data can go wrong there without any check noticing.")];
+    if (S.unchecked_steps.length) body.push(h("ul", null, S.unchecked_steps.map(function (u) { return h("li", null, h("code", null, u.name), h("span", { style: "color:var(--muted)" }, " · on " + u.promises.map(function (id) { return "“" + PROMISE[id].promise + "”"; }).join(", "))); })));
+    else body.push(h("p", { style: "color:var(--muted)" }, "Every step on every approved promise's line has a check."));
+    body.push(h("p", { style: "color:var(--muted);font-size:13px" }, "Drafts aren't counted here. Dashboards (dbt exposures) and ephemeral models can't be checked directly, so they aren't counted either."));
+    openPanel("How “steps nobody checks” is worked out", null, body);
+  }
+
+  // ---------- footer ----------
+  add(document.getElementById("foot"), [
+    h("p", null, "Made on this machine by Promiseline " + D.version + " from dbt's manifest.json and run_results.json, " + fmtTime(D.generated_at) + ". No table rows were read, and nothing was sent anywhere."),
+    h("p", null, "dbt™ is a trademark of dbt Labs, LLC. Promiseline is an independent project and isn't affiliated with or endorsed by dbt Labs.")
+  ]);
+
+  renderPromises();
+  if (location.hash === "#steps") show("steps");
+  else if (location.hash.indexOf("#promise-") === 0) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+})();
+</script>
+</body>
+</html>

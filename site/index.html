@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promiseline demo: a promise on dbt's sample project</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='7' y='14.5' width='18' height='3' rx='1.5' fill='%231f7a4d'/%3E%3Ccircle cx='6' cy='16' r='5' fill='%231f7a4d'/%3E%3Ccircle cx='26' cy='16' r='5' fill='%231f7a4d'/%3E%3C/svg%3E">
+<meta name="description" content="Promiseline's local report, run twice on dbt's sample project: once with every check passing, once after one bad payment that dbt's own tests miss.">
+<meta property="og:title" content="Promiseline demo">
+<meta property="og:description" content="All 20 dbt tests pass. The promise finance relies on is broken at orders. See both runs.">
+<meta name="color-scheme" content="light dark">
+<style>
+  :root {
+    --bg: #fbfaf7; --fg: #1d1b16; --muted: #5d5a52; --line: #e4e0d6; --card: #ffffff;
+    --kept: #1f7a4d; --broken: #b42318; --accent: #1d4ed8; --code: #f3f1ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14130f; --fg: #ecebe6; --muted: #a8a59b; --line: #2f2d27; --card: #1c1b16;
+      --kept: #4ade80; --broken: #f87171; --accent: #93b4ff; --code: #23221c;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 20px 24px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.01em; }
+  h2 { font-size: 20px; margin: 36px 0 10px; }
+  p { margin: 0 0 14px; }
+  a { color: var(--accent); }
+  .lede { font-size: 19px; color: var(--muted); }
+  .runs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 26px 0 8px; }
+  @media (max-width: 600px) { .runs { grid-template-columns: 1fr; } h1 { font-size: 26px; } }
+  .run { display: block; text-decoration: none; color: inherit; background: var(--card);
+    border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .run:hover, .run:focus-visible { border-color: var(--accent); }
+  .tag { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: .04em;
+    text-transform: uppercase; padding: 2px 8px; border-radius: 999px; color: #fff; }
+  .tag.kept { background: var(--kept); } .tag.broken { background: var(--broken); }
+  @media (prefers-color-scheme: dark) { .tag { color: #111; } }
+  .run strong { display: block; margin: 10px 0 4px; font-size: 18px; }
+  .run span.go { color: var(--accent); font-weight: 600; }
+  .note { background: var(--card); border: 1px solid var(--line); border-left: 4px solid #d9a521;
+    border-radius: 8px; padding: 14px 16px; }
+  pre { background: var(--code); border-radius: 10px; padding: 14px 16px; overflow-x: auto;
+    font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
+  ol li, ul li { margin-bottom: 6px; }
+  footer { max-width: 760px; margin: 0 auto; padding: 18px 20px 48px; color: var(--muted);
+    font-size: 14px; border-top: 1px solid var(--line); }
+  footer p { margin: 0 0 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>All 20 dbt&trade; tests pass. The promise finance relies on is broken.</h1>
+  <p class="lede">This is Promiseline's local report, run twice on dbt's sample shop
+    (<a href="https://github.com/dbt-labs/jaffle_shop_duckdb">jaffle_shop_duckdb</a>).
+    Finance relies on one sentence: <em>every payment shows up in the order totals they report.</em></p>
+
+  <div class="runs">
+    <a class="run" href="kept/">
+      <span class="tag kept">Kept</span>
+      <strong>Run 1: a normal day</strong>
+      Every check on the promise's line passed. <span class="go">Open the report &rarr;</span>
+    </a>
+    <a class="run" href="broken/">
+      <span class="tag broken">Broken at orders</span>
+      <strong>Run 2: one bad payment</strong>
+      A payment for an order that doesn't exist. dbt's 20 tests still pass; the promise doesn't.
+      <span class="go">Open the report &rarr;</span>
+    </a>
+  </div>
+
+  <h2>What happened in run 2</h2>
+  <ol>
+    <li>One row was added to the raw payments: <code>114,9999,credit_card,1000</code>. Order 9999 doesn't exist.</li>
+    <li><code>dbt build</code> ran. All 20 tests that ship with the project passed, because none of them compares
+      what was paid with what the order totals show.</li>
+    <li>Promiseline's check at <code>orders</code> did: order totals no longer add up to everything customers paid.
+      The report shows the promise <strong>Broken at orders</strong>, with the line from raw payments to orders cut
+      at the step where it failed.</li>
+  </ol>
+
+  <h2>The promise behind it</h2>
+  <p>A short file in the dbt project, in plain words, that the data team drafts and the owner approves.
+    Promiseline turns its checks into ordinary dbt tests.</p>
+<pre>promise: Every payment shows up in the order totals finance reports.
+id: payments_reach_order_totals
+status: approved
+owner: finance@example.com
+approved:
+  by: Dana Lee
+  on: 2026-12-15
+
+starts_at: raw_payments
+ends_at: orders
+
+checks:
+  - at: stg_payments
+    say: No payment is lost or repeated during cleanup.
+    check: same_rows
+    as: raw_payments
+  - at: orders
+    say: Order totals add up to everything customers paid.
+    check: same_total
+    of: amount
+    as: stg_payments
+
+for_ai:
+  - Quote order totals only while this promise is kept.</pre>
+
+  <h2>About the approvals in this demo</h2>
+  <p class="note">Dana Lee, Ari Chen and Mo Patel are made-up people. To give the report something to show,
+    a script played them and approved the demo's promises in their own Git commits. In real use, only the owner
+    approves: by running <code>promiseline approve</code> themselves, or by approving the pull request.
+    Promiseline ignores approvals written by anyone else, and approvals made with an AI agent.</p>
+
+  <h2>Try it on your dbt project</h2>
+<pre>pipx install git+https://github.com/zinnoberHaus/promiseline
+cd your-dbt-project
+promiseline</pre>
+  <p>It drafts up to five promises from what your project already has, and opens this report for your project.
+    Nothing leaves your machine. <a href="https://github.com/zinnoberHaus/promiseline">Read the code on GitHub</a>
+    &middot; <a href="https://promiseline.vercel.app">About Promiseline</a></p>
+</main>
+<footer>
+  <p>Promiseline is an independent open-source project (Apache-2.0). It isn't affiliated with or endorsed by dbt Labs.</p>
+  <p>dbt&trade; is the emerging industry standard platform for analytics engineering in the modern data stack.
+    It is used by thousands of companies including JetBlue, HubSpot, and Cisco, as well as data teams at startup and
+    growth stage companies. The dbt Community is one of the most active developer Slack communities and hosts Meetups
+    on five continents. dbt, dbt Core, and dbt Cloud are trademarks of dbt Labs, LLC.</p>
+</footer>
+</body>
+</html>

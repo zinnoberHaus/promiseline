@@ -16,4 +16,3 @@ htmlcov/
 !.env.example
 # local scratch for the sample project
 .work/
-site/dist/
